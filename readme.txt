@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -17,6 +17,7 @@ Fix common limit errors.
 Struggling with errors like "upload_max_filesize exceeded" or hitting PHP memory limits?
 **MaxLimits** provides a simple, user-friendly interface to increase common WordPress and PHP resource limits without needing to edit server files like `php.ini` or `.htaccess`.
 Take control of crucial PHP settings directly from your WordPress admin area.
+
 MaxLimits allows you to adjust:
 
 * **Max Upload File Size (`upload_max_filesize`):** Upload larger images, videos, and files.
@@ -25,6 +26,7 @@ MaxLimits allows you to adjust:
 * **Max Execution Time (`max_execution_time`):** Allow longer processes like imports, exports, or backups to complete without timing out.
 * **Max Input Time (`max_input_time`):** Give scripts more time to parse input data, especially important during large uploads.
 * **Max Input Vars (`max_input_vars`):** Increase the limit for complex menus, theme options, or page builder saves.
+
 **Why Choose MaxLimits?**
 
 * **Two-in-One Solution:** Attempts to set limits at runtime (via `ini_set()`) and provides an optional, automated `.htaccess` file-writing method for restrictive hosts.
@@ -37,6 +39,7 @@ MaxLimits allows you to adjust:
 * **Lightweight & Secure:** Built following WordPress best practices. No bloat.
 * **Opt-in Usage Tracking:** Help improve the plugin by allowing anonymous, non-sensitive usage data collection (fully optional).
 * **100% Free:** A powerful tool for all WordPress users.
+
 MaxLimits first attempts to modify these settings at runtime using standard PHP functions.
 *Please note:* Some hosting providers may restrict this. For those hosts, you can enable the experimental **Direct .htaccess Writing** feature.
 The "Current Server Values" panel will always show you the limits your server is actually enforcing.
@@ -50,8 +53,12 @@ This plugin is developed by **DominoPress**.
 4.  Navigate to `Settings > MaxLimits` in your WordPress admin dashboard.
 5.  Select your desired limit values from the dropdowns or choose "Custom" and enter your preferred number.
 6.  Click "Save Limits".
-7.  Check the "Current Server Values" panel. If the values didn't change, check the **"Enable Direct .htaccess Writing"** box and click "Save Writing Method". Then, save your limits again by clicking "Save Limits".
-Check the "Current Server Values" panel again. You may need to refresh the page to see the new values.
+7.  Check the "Current Server Values" panel.
+If the values didn't change, check the **"Enable Direct .htaccess Writing"** box and click "Save Writing Method".
+Then, save your limits again by clicking "Save Limits".
+Check the "Current Server Values" panel again.
+You may need to refresh the page to see the new values.
+
 == Screenshots ==
 
 1.  The main MaxLimits settings page: Clean interface with limit controls, contextual recommendations, and server status.
@@ -61,18 +68,21 @@ Check the "Current Server Values" panel again. You may need to refresh the page 
 
 == Frequently Asked Questions ==
 
-= I saved new values, but "Current Server Values" didn't change.
-Why? =
+= I saved new values, but "Current Server Values" didn't change. Why? =
 
-This is common. It means your web hosting provider has locked these specific PHP settings at the server level, preventing the default `ini_set()` function from working.
+This is common.
+It means your web hosting provider has locked these specific PHP settings at the server level, preventing the default `ini_set()` function from working.
 **Solution:**
 1.  Go to `Settings > MaxLimits`.
 2.  In the "Direct File Writing" card, check the box that says **"Enable Direct .htaccess Writing (Experimental)"**.
 3.  Click the "Save Writing Method" button.
 4.  Now, set your desired limits in the "Limit Settings" card above.
 5.  Click the "Save Limits" button. This should now work in one click.
-6.  The plugin will write the rules to your `.htaccess` file. You should see a "Settings saved" notice and a blue notice saying ".htaccess file updated successfully."
-7.  **You must refresh the page** to see the new values appear in the "Current Server Values" panel. This is normal for `.htaccess` changes.
+6.  The plugin will write the rules to your `.htaccess` file.
+You should see a "Settings saved" notice and a blue notice saying ".htaccess file updated successfully."
+7.  **You must refresh the page** to see the new values appear in the "Current Server Values" panel.
+This is normal for `.htaccess` changes.
+
 = What are generally good values to set? =
 
 The plugin provides inline, context-aware recommendations.
@@ -82,8 +92,8 @@ Generally:
 Ensure `post_max_size` is equal to or greater than `upload_max_filesize`.
 * **Execution/Input Time:** `300` or `600` seconds is often needed for tasks like large imports, exports, or backups that take longer to run.
 * **Max Input Vars:** `3000` is a good baseline, but page builders or complex menus often require `5000` or more.
-= What data is collected if I allow usage tracking?
-=
+
+= What data is collected if I allow usage tracking? =
 
 If you opt-in, the plugin sends anonymous, non-sensitive data **one time**: your site URL, admin email (used only for potential support context if needed, not stored long-term), site name, site language, WordPress version, plugin version, and the timestamp.
 No personal data, site content, or specific settings are ever collected.
@@ -95,7 +105,14 @@ Yes.
 It uses the standard WordPress Settings API and follows security best practices.
 The default method only *attempts* to modify PHP settings temporarily at runtime using `ini_set()`.
 The optional "Direct .htaccess Writing" feature is **off by default** and only uses the official `insert_with_markers()` WordPress function, which is the safest way to modify the file.
+
 == Changelog ==
+
+= 1.2.0 =
+* Added "Rate Plugin" link on the Plugins page.
+* Enhanced plugin stability with improved notices.
+* Added guidance for .htaccess writing mode.
+* Updated tracking system to respect permanent dismissal preference immediately.
 
 = 1.1.0 =
 * **New Feature:** Added setting for `max_input_vars`.

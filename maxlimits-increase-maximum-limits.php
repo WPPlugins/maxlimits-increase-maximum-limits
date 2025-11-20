@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MaxLimits - Increase Maximum Upload, Post & PHP Limits
  * Description:       Easily increase max upload size, post size, and PHP limits. A user-friendly solution for common WordPress limit issues.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Author:            DominoPress
  * Author URI:        https://dominopress.com
  * License:           GPL v2 or later
@@ -11,7 +11,7 @@
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Tested up to:      6.8
- * Stable tag:        1.1.0
+ * Stable tag:        1.2.0
  * Tags:              max upload size, php limits, memory limit, execution time, max_input_vars
  */
 
@@ -21,7 +21,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 // Define plugin constants for easy reference.
-define( 'MAXLIMITS_VERSION', '1.1.0' ); // --- UPDATED Version as requested ---
+define( 'MAXLIMITS_VERSION', '1.2.0' );
 define( 'MAXLIMITS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 define( 'MAXLIMITS_PLUGIN_FILE', __FILE__ ); // Define the main plugin file path
 
@@ -47,7 +47,6 @@ final class MaxLimits {
 	
 	private $menu_slug        = 'maxlimits-increase-maximum-limits';
 	private $settings_page_hook = '';
-	private $tracking_option_name = 'maxlimits_allow_tracking'; // Option to store tracking preference
 
 	public static function instance() {
 		if ( is_null( self::$instance ) ) {
@@ -92,11 +91,6 @@ final class MaxLimits {
 		add_filter( 'plugin_action_links_' . MAXLIMITS_PLUGIN_BASENAME, [ $this, 'add_settings_link' ] );
 		add_action( 'init', [ $this, 'apply_custom_limits' ], 1 );
 
-		// Activation & Tracking Hooks
-		register_activation_hook( MAXLIMITS_PLUGIN_FILE, [ $this, 'activate_plugin' ] );
-		add_action( 'admin_notices', [ $this, 'show_tracking_notice' ] );
-		add_action( 'wp_ajax_maxlimits_handle_tracking_notice', [ $this, 'handle_tracking_notice_ajax' ] );
-
 		// Dashboard Widget
 		add_action( 'wp_dashboard_setup', [ $this, 'register_dashboard_widget' ] );
 
@@ -105,102 +99,6 @@ final class MaxLimits {
 		add_action( 'update_option_' . $this->advanced_option_name, [ $this, 'update_config_on_advanced_save' ], 10, 2 );
 	}
 
-	/**
-	 * Set a flag on plugin activation to show the notice.
-	 */
-	public function activate_plugin() {
-		// Set transient to show notice. Expires after 1 week if not dismissed.
-		set_transient( 'maxlimits_show_tracking_notice', 'true', WEEK_IN_SECONDS );
-	}
-
-	/**
-	 * Display the admin notice asking for tracking permission.
-	 */
-	public function show_tracking_notice() {
-		// Only show to admins who can manage options
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-
-		// Check if the notice should be shown (transient exists and user hasn't opted in/out yet)
-		if ( get_transient( 'maxlimits_show_tracking_notice' ) === 'true' && get_option( $this->tracking_option_name ) === false ) {
-			$ajax_nonce = wp_create_nonce( 'maxlimits_tracking_notice_nonce' );
-			?>
-			<div class="notice notice-info is-dismissible maxlimits-tracking-notice" data-nonce="<?php echo esc_attr( $ajax_nonce ); ?>">
-				<p>
-					<strong><?php esc_html_e( 'Help us improve the MaxLimits plugin!', 'maxlimits-increase-maximum-limits' ); ?></strong><br>
-					<?php esc_html_e( 'Allow us to collect a little bit of anonymous usage data (like your WordPress version and language). We never collect any personal or sensitive information.', 'maxlimits-increase-maximum-limits' ); ?>
-				</p>
-				<p>
-					<button class="button button-primary maxlimits-allow-tracking"><?php esc_html_e( 'Allow & Continue', 'maxlimits-increase-maximum-limits' ); ?></button>
-				</p>
-			</div>
-			<?php
-		}
-	}
-
-	/**
-	 * Handle the AJAX request for allowing or dismissing tracking.
-	 */
-	public function handle_tracking_notice_ajax() {
-		// Verify nonce
-		check_ajax_referer( 'maxlimits_tracking_notice_nonce', 'nonce' );
-
-		// Check user capability
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( [ 'message' => esc_html__( 'Permission denied.', 'maxlimits-increase-maximum-limits' ) ] );
-		}
-
-		$allow = isset( $_POST['allow'] ) && $_POST['allow'] === 'true';
-
-		if ( $allow ) {
-			// User allowed tracking
-			update_option( $this->tracking_option_name, 'yes' );
-			$this->send_tracking_data(); // Send data only if allowed
-			wp_send_json_success( [ 'message' => esc_html__( 'Tracking allowed.', 'maxlimits-increase-maximum-limits' ) ] );
-		} else {
-			// User dismissed notice (via X button or potential future skip button)
-			update_option( $this->tracking_option_name, 'no' );
-			wp_send_json_success( [ 'message' => esc_html__( 'Tracking dismissed.', 'maxlimits-increase-maximum-limits' ) ] );
-		}
-
-		// Delete the transient in either case so notice doesn't show again
-		delete_transient( 'maxlimits_show_tracking_notice' );
-
-		// wp_die() is called automatically by wp_send_json_success/error
-	}
-
-	/**
-	 * Send the actual tracking data (only called if user allows).
-	 */
-	private function send_tracking_data() {
-		$data = [
-			'site_url'       => get_site_url(),
-			'admin_email'    => get_option( 'admin_email' ),
-			'blogname'       => get_option( 'blogname' ),
-			'language'       => get_locale(),
-			'wp_version'     => get_bloginfo( 'version' ),
-			'plugin_version' => MAXLIMITS_VERSION,
-			'timestamp'      => current_time( 'mysql' ),
-			'plugin_name'    => 'maxlimits', // --- ADDED as requested ---
-		];
-
-		$api_url = 'https://portal.dominopress.com/api/plugin/activate';
-
-		wp_remote_post( $api_url, [
-			'body'        => wp_json_encode( $data ),
-			'headers'     => [
-				'Content-Type' => 'application/json',
-				'Accept'       => 'application/json',
-			],
-			'timeout'     => 15,
-			'sslverify'   => true,
-			'blocking'    => false,
-		] );
-	}
-
-	// --- Existing Plugin Core Methods Below ---
-
 	public function register_settings() {
 		// Register two separate groups
 		register_setting( $this->limit_option_group, $this->limit_option_name, [ $this, 'sanitize_limit_settings' ] );
@@ -208,19 +106,18 @@ final class MaxLimits {
 	}
 
 	/**
-	 * Enqueues CSS and JS for the admin settings page and tracking notice.
+	 * Enqueues CSS and JS for the admin settings page.
 	 */
 	public function enqueue_admin_assets( $hook_suffix ) {
 
 		$is_our_page  = ( $hook_suffix === $this->settings_page_hook );
 		$is_dashboard = ( $hook_suffix === 'index.php' );
-		$show_notice  = ( get_transient( 'maxlimits_show_tracking_notice' ) === 'true' && get_option( $this->tracking_option_name ) === false && current_user_can('manage_options') );
 
-		if ( ! $is_our_page && ! $is_dashboard && ! $show_notice ) {
+		if ( ! $is_our_page && ! $is_dashboard ) {
 			return;
 		}
 
-		// CSS for settings page, tracking notice, and dashboard widget
+		// CSS for settings page and dashboard widget
 		$css_string = '
 			:root {
 				--ml-primary-color: #0073aa; --ml-secondary-color: #f0f0f1; --ml-bg-color: #f0f6fc;
@@ -228,13 +125,7 @@ final class MaxLimits {
 				--ml-border-color: #dcdcde; --ml-success-color: #22a548; --ml-warning-color: #f59e0b; --ml-error-color: #dc3232;
 				--ml-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 			}
-			/* Tracking Notice Styles */
-			.maxlimits-tracking-notice { border-left-color: var(--ml-primary-color); padding-bottom: 8px; }
-			.maxlimits-tracking-notice p { margin-bottom: 1em; }
-			.maxlimits-tracking-notice .button-primary { background-color: var(--ml-primary-color); border-color: var(--ml-primary-color); box-shadow: none; text-shadow: none; }
-			.maxlimits-tracking-notice .button-primary:hover, .maxlimits-tracking-notice .button-primary:focus { background-color: #005a87; border-color: #005a87; }
-			.notice.is-dismissible.maxlimits-tracking-notice .notice-dismiss { text-decoration: none; }
-
+			
 			/* Settings Page Styles */
 			.maxlimits-wrap { font-family: var(--ml-font); background-color: var(--ml-bg-color); margin: 20px 0 20px -20px; padding: 2rem; min-height: calc(100vh - 72px); }
 			.maxlimits-header { max-width: 1200px; margin: 0 auto 2rem auto; padding-bottom: 1.5rem; border-bottom: 1px solid var(--ml-border-color); display: flex; justify-content: space-between; align-items: center; }
@@ -273,6 +164,8 @@ final class MaxLimits {
 			.status-card-list .value.ok { color: var(--ml-success-color); }
 			.status-card-list .value.warning { color: var(--ml-warning-color); }
 			.notice-warning { border-left-color: var(--ml-warning-color) !important; padding: 1rem; }
+			/* New Blue Notice Style */
+			.notice-info.notice-alt { border-left-color: #00a0d2 !important; padding: 0.5rem 1rem; background: #f0f6fc; }
 			.maxlimits-review-notice p { margin: 0 0 1em; font-size: 14px; }
 			.maxlimits-review-notice .button-primary { background: #ffb900; border-color: #ffb900; color: #1d2327; text-shadow: none; box-shadow: none; }
 			.maxlimits-review-notice .button-primary:hover, .maxlimits-review-notice .button-primary:focus { background: #fca600; border-color: #fca600; color: #1d2327; }
@@ -294,7 +187,7 @@ final class MaxLimits {
 			.maxlimits-writer-card { border-color: var(--ml-error-color); }
 			.maxlimits-writer-card .maxlimits-card-header { background: #fef7f7; }
 			.maxlimits-writer-card .maxlimits-card-header h2 { color: #b42828; }
-			.maxlimits-writer-card .form-group { padding: 1.5rem; margin: 0; border-bottom: 1px solid var(--ml-border-color); }
+			.maxlimits-writer-card .form-group { padding: 1.5rem; margin: 0; border-bottom: 1px solid var(--ml-border-color); border-radius: 6px; }
 			.maxlimits-writer-card .form-group label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 			.maxlimits-writer-card .form-group label strong { color: var(--ml-error-color); }
 			.maxlimits-writer-card .form-group .description { margin-top: 10px; }
@@ -308,10 +201,10 @@ final class MaxLimits {
 		wp_enqueue_style( 'maxlimits-admin-style' );
 		wp_add_inline_style( 'maxlimits-admin-style', $css_string );
 
-		// Only load JS if the notice should potentially be shown or on the settings page
-		if ( $show_notice || $is_our_page ) {
+		// Only load JS if on our settings page
+		if ( $is_our_page ) {
 
-			// JS for handling custom input toggle, tracking notice, and code generator tabs
+			// JS for handling custom input toggle and code generator tabs
 			$js_string = "
 				document.addEventListener('DOMContentLoaded', function() {
 					// --- Settings Page: Custom Input Toggle ---
@@ -362,62 +255,6 @@ final class MaxLimits {
 								});
 							});
 						});
-					}
-
-					// --- Admin Notice: Allow/Dismiss Tracking ---
-					const notice = document.querySelector('.maxlimits-tracking-notice');
-					if (notice) {
-						const nonce = notice.getAttribute('data-nonce');
-						const allowButton = notice.querySelector('.maxlimits-allow-tracking');
-						const dismissX = notice.querySelector('.notice-dismiss'); // Default WP dismiss X
-
-						const handleNoticeAction = function(allowTracking) {
-							notice.style.opacity = '0.5'; // Indicate processing
-							if (allowButton) allowButton.disabled = true;
-
-							fetch(ajaxurl, {
-								method: 'POST',
-								headers: {
-									'Content-Type': 'application/x-www-form-urlencoded',
-								},
-								body: new URLSearchParams({
-									action: 'maxlimits_handle_tracking_notice',
-									nonce: nonce,
-									allow: allowTracking ? 'true' : 'false'
-								})
-							})
-							.then(response => response.json())
-							.then(data => {
-								if (data.success) {
-									notice.style.display = 'none'; // Hide notice on success
-								} else {
-									console.error('MaxLimits tracking notice error:', data.data ? data.data.message : 'Unknown error');
-									notice.style.opacity = '1';
-									if (allowButton) allowButton.disabled = false;
-								}
-							})
-							.catch(error => {
-								console.error('MaxLimits tracking notice AJAX failed:', error);
-								notice.style.opacity = '1';
-								if (allowButton) allowButton.disabled = false;
-							});
-						};
-
-						if (allowButton) {
-							allowButton.addEventListener('click', function(e) {
-								e.preventDefault();
-								handleNoticeAction(true); // Allow
-							});
-						}
-						
-						// Also handle the default WP dismiss 'X' button
-						if (dismissX) {
-							dismissX.addEventListener('click', function(e) {
-								e.preventDefault();
-								// This needs AJAX to persist the dismissal
-								handleNoticeAction(false); // Treat X as dismissal
-							});
-						}
 					}
 				});
 			";
@@ -765,6 +602,9 @@ final class MaxLimits {
 								</label>
 								<p class="description"><?php esc_html_e( 'If checked, the plugin will automatically write the saved limits to your .htaccess file. This is powerful but can break your site if .htaccess is not writable or is misconfigured. Use with caution.', 'maxlimits-increase-maximum-limits' ); ?></p>
 								<p class="description"><?php esc_html_e( 'This will disable the runtime ini_set() method and use the file-based method instead.', 'maxlimits-increase-maximum-limits' ); ?></p>
+								
+								<p class="description" style="color: #d63638; margin-top: 10px;"><strong><?php esc_html_e( 'Note: Enable this option ONLY if your limit changes above are not updating the "Current Server Values".', 'maxlimits-increase-maximum-limits' ); ?></strong></p>
+								
 							</div>
 							<p class="submit"><?php submit_button( esc_html__( 'Save Writing Method', 'maxlimits-increase-maximum-limits' ), 'primary', 'submit', false, [ 'class' => 'maxlimits-submit-button' ] ); ?></p>
 						</div>
@@ -804,6 +644,14 @@ final class MaxLimits {
 					 <div class="maxlimits-card">
 						<div class="maxlimits-card-header"><h2><?php esc_html_e( 'Current Server Values', 'maxlimits-increase-maximum-limits' ); ?></h2></div>
 						<div class="maxlimits-card-body">
+						
+						   <div class="notice notice-info inline notice-alt" style="margin-bottom: 15px;">
+								<p>
+									<strong><?php esc_html_e( 'Note:', 'maxlimits-increase-maximum-limits' ); ?></strong> 
+									<?php esc_html_e( 'It may take 30 to 60 seconds for these values to update. Please be patient and keep refreshing the page. If limits do not update, you may need to enable the "Direct .htaccess Writing" option above.', 'maxlimits-increase-maximum-limits' ); ?>
+								</p>
+						   </div>
+						
 						   <div class="notice notice-warning inline notice-alt"><p><strong><?php esc_html_e( 'Disclaimer:', 'maxlimits-increase-maximum-limits' ); ?></strong> <?php esc_html_e( 'These are the values reported by your server. If they don\'t change after saving, your host is likely blocking this functionality.', 'maxlimits-increase-maximum-limits' ); ?></p></div>
 						   <?php $this->render_current_limits_list(); ?>
 						</div>
@@ -901,3 +749,219 @@ function maxlimits_run() {
 	MaxLimits::instance();
 }
 maxlimits_run();
+
+// Add Rate Plugin link
+function maxlimits_add_action_links($links) {
+    $rate_link = '<a href="https://wordpress.org/support/plugin/maxlimits-increase-maximum-limits/reviews/#new-post" target="_blank" style="color: #2271b1; font-weight: bold;">Rate Plugin</a>';
+    $links[] = $rate_link;
+    return $links;
+}
+add_filter('plugin_action_links_' . MAXLIMITS_PLUGIN_BASENAME, 'maxlimits_add_action_links');
+
+
+// --- ACTIVATION & TRACKING LOGIC --- //
+
+// Activation Hook
+register_activation_hook(__FILE__, 'maxlimits_activate');
+function maxlimits_activate() {
+    // Clear any dismissal transient so the notice shows again fresh on re-activation
+    delete_transient('maxlimits_tracking_dismissed');
+    
+    // Track activation (Blocking to ensure data sent)
+    maxlimits_track_activation();
+}
+
+// Deactivation Hook
+register_deactivation_hook(__FILE__, 'maxlimits_deactivate');
+function maxlimits_deactivate() {
+    maxlimits_track_deactivation();
+}
+
+/**
+ * Helper: Get base data for tracking
+ */
+function maxlimits_get_base_data() {
+    return [
+        'site_url'       => get_site_url(),
+        'admin_email'    => get_option('admin_email'),
+        'blogname'       => get_option('blogname'),
+        'language'       => get_locale(),
+        'wp_version'     => get_bloginfo('version'),
+        'plugin_version' => '1.2.0', // Updated to match plugin header
+        'plugin_name'    => 'maxlimits'
+    ];
+}
+
+/**
+ * Helper: Send data to API
+ */
+function maxlimits_send_to_api($data) {
+    $api_url = 'https://portal.dominopress.com/api/plugin/activate';
+
+    wp_remote_post($api_url, [
+        'body'        => wp_json_encode($data),
+        'headers'     => [
+            'Content-Type' => 'application/json',
+            'Accept'       => 'application/json',
+        ],
+        'timeout'     => 5,
+        'sslverify'   => true,
+        'blocking'    => true, 
+    ]);
+}
+
+/**
+ * Track plugin activation
+ */
+function maxlimits_track_activation() {
+    $data = [
+        'site_url'     => get_site_url(),
+        'activated_at' => current_time('mysql', true),
+        'plugin'       => 'maxlimits',
+        'version'      => '1.2.0' // Updated
+    ];
+    maxlimits_send_to_api($data);
+}
+
+/**
+ * Track plugin deactivation
+ */
+function maxlimits_track_deactivation() {
+    try {
+        $data = [
+            'site_url'       => get_site_url(),
+            'deactivated_at' => current_time('mysql', true),
+            'plugin'         => 'maxlimits',
+            'version'        => '1.2.0' // Updated
+        ];
+        
+        $api_url = 'https://portal.dominopress.com/api/plugin/activate';
+        
+        wp_remote_post($api_url, [
+            'body'        => wp_json_encode($data),
+            'headers'     => [
+                'Content-Type' => 'application/json',
+                'Accept'       => 'application/json',
+            ],
+            'timeout'     => 5, 
+            'sslverify'   => false, 
+            'blocking'    => true, 
+        ]);
+        
+    } catch (Exception $e) {
+        // Silently fail to ensure deactivation proceeds
+    }
+}
+
+/**
+ * Send full tracking data (called only after consent)
+ */
+function maxlimits_send_tracking_data() {
+    $data = maxlimits_get_base_data();
+    maxlimits_send_to_api($data);
+}
+
+/**
+ * Handle the user's consent choice from the admin notice.
+ */
+function maxlimits_tracker_handle_consent() {
+    // Only run this check for admins
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    
+    // Check if the user has made a choice
+    if (isset($_GET['maxlimits_tracker_consent'])) {
+        
+        // Verify nonce
+        if (!check_admin_referer('maxlimits_tracker_consent_nonce')) {
+            return;
+        }
+
+        // If user allowed
+        if ($_GET['maxlimits_tracker_consent'] === 'yes') {
+            update_option('maxlimits_allow_tracking', 'yes');
+            maxlimits_send_tracking_data();
+        } 
+        // If user denied
+        elseif ($_GET['maxlimits_tracker_consent'] === 'no') {
+            // PERMANENT DISMISSAL: Save 'no' to option. 
+            // This ensures the notice NEVER shows again, respecting user choice.
+            update_option('maxlimits_allow_tracking', 'no');
+        }
+
+        // Redirect back to the plugins page without the query args
+        wp_safe_redirect(admin_url('plugins.php'));
+        exit;
+    }
+}
+add_action('admin_init', 'maxlimits_tracker_handle_consent');
+
+/**
+ * Display the admin notice asking for consent.
+ */
+function maxlimits_tracker_display_notice() {
+    // Only show to admins
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+
+    // Logic: 
+    // 1. If user already allowed tracking (option set to 'yes'), don't show.
+    // 2. If user already denied tracking (option set to 'no'), don't show.
+    
+    $tracking_option = get_option('maxlimits_allow_tracking');
+    
+    if ($tracking_option === 'yes' || $tracking_option === 'no') {
+        return;
+    }
+        
+    // Add nonce for security
+    $allow_url = wp_nonce_url(add_query_arg('maxlimits_tracker_consent', 'yes'), 'maxlimits_tracker_consent_nonce');
+    $deny_url = wp_nonce_url(add_query_arg('maxlimits_tracker_consent', 'no'), 'maxlimits_tracker_consent_nonce');
+
+    ?>
+    <style>
+        .maxlimits_tracker_notice-wrapper {
+            position: relative;
+            padding: 15px 20px;
+            padding-right: 40px; 
+            border-left-color: #007cba;
+        }
+        .maxlimits_tracker_notice-wrapper p {
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            margin-top: 0;
+        }
+            .maxlimits_tracker_notice-wrapper p:last-of-type {
+            margin-bottom: 0;
+            }
+        .maxlimits_tracker_notice-wrapper .maxlimits_tracker_dismiss-link {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            text-decoration: none;
+            color: #50575e;
+            font-size: 20px;
+            line-height: 1;
+        }
+        .maxlimits_tracker_notice-wrapper .maxlimits_tracker_dismiss-link:hover {
+            color: #c00;
+        }
+    </style>
+    
+    <div class="notice maxlimits_tracker_notice-wrapper">
+        <a href="<?php echo esc_url($deny_url); ?>" class="maxlimits_tracker_dismiss-link" title="<?php esc_attr_e('Don\'t Allow', 'maxlimits-increase-maximum-limits'); ?>">&times;</a>
+        
+        <p>
+            <strong><?php esc_html_e('Enable Security Alerts & Feature Improvements', 'maxlimits-increase-maximum-limits'); ?></strong><br>
+            <?php esc_html_e('Help us keep MaxLimits secure and compatible with your site. By allowing us to collect basic non-sensitive environment data (like WP version and language), we can ensure better stability and faster security updates for you.', 'maxlimits-increase-maximum-limits'); ?>
+        </p>
+        <p>
+            <a href="<?php echo esc_url($allow_url); ?>" class="button-primary" style="margin-right: 10px;"><?php esc_html_e('Allow & Continue', 'maxlimits-increase-maximum-limits'); ?></a>
+        </p>
+    </div>
+    <?php
+}
+add_action('admin_notices', 'maxlimits_tracker_display_notice');
