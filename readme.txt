@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -108,7 +108,7 @@ The optional "Direct .htaccess Writing" feature is **off by default** and only u
 
 == Changelog ==
 
-= 1.2.0 =
+= 1.2.1 =
 * Added "Rate Plugin" link on the Plugins page.
 * Enhanced plugin stability with improved notices.
 * Added guidance for .htaccess writing mode.

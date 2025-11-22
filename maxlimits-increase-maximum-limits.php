@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MaxLimits - Increase Maximum Upload, Post & PHP Limits
  * Description:       Easily increase max upload size, post size, and PHP limits. A user-friendly solution for common WordPress limit issues.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Author:            DominoPress
  * Author URI:        https://dominopress.com
  * License:           GPL v2 or later
@@ -11,7 +11,7 @@
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Tested up to:      6.8
- * Stable tag:        1.2.0
+ * Stable tag:        1.2.1
  * Tags:              max upload size, php limits, memory limit, execution time, max_input_vars
  */
 
@@ -21,7 +21,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 // Define plugin constants for easy reference.
-define( 'MAXLIMITS_VERSION', '1.2.0' );
+define( 'MAXLIMITS_VERSION', '1.2.1' );
 define( 'MAXLIMITS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 define( 'MAXLIMITS_PLUGIN_FILE', __FILE__ ); // Define the main plugin file path
 
@@ -787,7 +787,7 @@ function maxlimits_get_base_data() {
         'blogname'       => get_option('blogname'),
         'language'       => get_locale(),
         'wp_version'     => get_bloginfo('version'),
-        'plugin_version' => '1.2.0', // Updated to match plugin header
+        'plugin_version' => '1.2.1', // Updated to match plugin header
         'plugin_name'    => 'maxlimits'
     ];
 }
@@ -814,25 +814,25 @@ function maxlimits_send_to_api($data) {
  * Track plugin activation
  */
 function maxlimits_track_activation() {
-    $data = [
-        'site_url'     => get_site_url(),
-        'activated_at' => current_time('mysql', true),
-        'plugin'       => 'maxlimits',
-        'version'      => '1.2.0' // Updated
-    ];
-    maxlimits_send_to_api($data);
+    // REMOVED AUTOMATIC PING to comply with WP.org Guidelines
+    // Data is only sent after user explicitly clicks "Allow"
 }
 
 /**
  * Track plugin deactivation
  */
 function maxlimits_track_deactivation() {
+    // Only send deactivation data if user previously allowed tracking
+    if ( get_option('maxlimits_allow_tracking') !== 'yes' ) {
+        return;
+    }
+
     try {
         $data = [
             'site_url'       => get_site_url(),
             'deactivated_at' => current_time('mysql', true),
             'plugin'         => 'maxlimits',
-            'version'        => '1.2.0' // Updated
+            'version'        => '1.2.1' // Updated
         ];
         
         $api_url = 'https://portal.dominopress.com/api/plugin/activate';
