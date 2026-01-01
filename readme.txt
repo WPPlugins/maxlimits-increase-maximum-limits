@@ -2,9 +2,9 @@
 Contributors: dominopress
 Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
-Tested up to: 6.8
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -62,9 +62,6 @@ You may need to refresh the page to see the new values.
 == Screenshots ==
 
 1.  The main MaxLimits settings page: Clean interface with limit controls, contextual recommendations, and server status.
-2.  The Direct .htaccess Writing feature: A separate card to manage the file-writing method,
-3.  The Manual Code Generator tab: Provides manual .user.ini and .htaccess code.
-4.  The Dashboard Widget: Shows current server limits for a quick at-a-glance view.
 
 == Frequently Asked Questions ==
 
@@ -107,6 +104,13 @@ The default method only *attempts* to modify PHP settings temporarily at runtime
 The optional "Direct .htaccess Writing" feature is **off by default** and only uses the official `insert_with_markers()` WordPress function, which is the safest way to modify the file.
 
 == Changelog ==
+
+= 1.2.2 =
+* **Major UI Overhaul:** Rebuilt the entire settings page with a modern, smooth, "premium" design.
+* **New:** AJAX-powered saving for instant updates without page reloads.
+* **New:** Real-time server limit checking.
+* **Improvement:** Better file structure and code organization.
+* **Improvement:** Enhanced "Dark Mode" friendly color scheme.
 
 = 1.2.1 =
 * Added "Rate Plugin" link on the Plugins page.

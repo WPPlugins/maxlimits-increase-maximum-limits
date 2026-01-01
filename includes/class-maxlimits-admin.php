@@ -1,0 +1,474 @@
+<?php
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class MaxLimits_Admin
+{
+
+    private $core;
+    private $menu_slug = 'maxlimits-increase-maximum-limits';
+
+    public function __construct()
+    {
+        $this->core = MaxLimits_Core::instance();
+
+        add_action('admin_menu', [$this, 'add_admin_menu']);
+        add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
+        add_action('wp_ajax_maxlimits_save_settings', [$this, 'ajax_save_settings']);
+        add_action('wp_ajax_maxlimits_get_server_limits', [$this, 'ajax_get_server_limits']);
+
+        // Tracking Hooks
+        add_action('admin_notices', [$this, 'render_tracking_notice']);
+        add_action('wp_ajax_maxlimits_tracking_consent', [$this, 'ajax_handle_tracking_consent']);
+
+        add_action('wp_dashboard_setup', [$this, 'register_dashboard_widget']);
+    }
+
+    public function add_admin_menu()
+    {
+        add_options_page(
+            __('MaxLimits Settings', 'maxlimits-increase-maximum-limits'),
+            __('MaxLimits', 'maxlimits-increase-maximum-limits'),
+            'manage_options',
+            $this->menu_slug,
+            [$this, 'render_page']
+        );
+    }
+
+    public function enqueue_assets($hook)
+    {
+        if ($hook !== 'settings_page_' . $this->menu_slug) {
+            return;
+        }
+
+        wp_enqueue_style('maxlimits-admin', plugins_url('../assets/css/admin.css', __FILE__), [], MAXLIMITS_VERSION);
+        wp_enqueue_script('maxlimits-admin', plugins_url('../assets/js/admin.js', __FILE__), ['jquery'], MAXLIMITS_VERSION, true);
+
+        wp_localize_script('maxlimits-admin', 'maxlimitsParams', [
+            'ajaxurl' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce('maxlimits-nonce')
+        ]);
+    }
+
+    public function render_page()
+    {
+        $limits = get_option($this->core->limit_option_name, []);
+        $advanced = get_option($this->core->advanced_option_name, []);
+        $options_def = $this->core->get_limit_options();
+
+        // Generate code snippets for display
+        $snippets = $this->core->get_ini_code_snippets($limits);
+        ?>
+        <div class="wrap maxlimits-wrap">
+
+            <div class="maxlimits-header">
+                <div class="maxlimits-brand">
+                    <div class="maxlimits-logo-icon">M</div>
+                    <h1><?php _e('MaxLimits', 'maxlimits-increase-maximum-limits'); ?></h1>
+                </div>
+                <a href="https://dominopress.com" target="_blank"
+                    class="author-link"><?php _e('by DominoPress', 'maxlimits-increase-maximum-limits'); ?></a>
+            </div>
+
+            <div class="maxlimits-container">
+
+                <!-- Main Settings Column -->
+                <div class="maxlimits-main">
+
+                    <form id="maxlimits-main-form">
+
+                        <!-- Limits Card -->
+                        <div class="maxlimits-card">
+                            <div class="maxlimits-card-header">
+                                <h2><?php _e('Resource Limits', 'maxlimits-increase-maximum-limits'); ?></h2>
+                            </div>
+                            <div class="maxlimits-card-body">
+                                <?php
+                                $fields = [
+                                    'upload_max_filesize' => ['label' => __('Max Upload File Size', 'maxlimits-increase-maximum-limits'), 'desc' => __('Limit for files uploaded via Media Library.', 'maxlimits-increase-maximum-limits')],
+                                    'post_max_size' => ['label' => __('Max Post Size', 'maxlimits-increase-maximum-limits'), 'desc' => __('Limit for total POST data size.', 'maxlimits-increase-maximum-limits')],
+                                    'memory_limit' => ['label' => __('PHP Memory Limit', 'maxlimits-increase-maximum-limits'), 'desc' => __('Max memory a script can allocate.', 'maxlimits-increase-maximum-limits')],
+                                    'max_execution_time' => ['label' => __('Max Execution Time', 'maxlimits-increase-maximum-limits'), 'desc' => __('Max time a script can run (seconds).', 'maxlimits-increase-maximum-limits')],
+                                    'max_input_time' => ['label' => __('Max Input Time', 'maxlimits-increase-maximum-limits'), 'desc' => __('Max time to parse input data.', 'maxlimits-increase-maximum-limits')],
+                                    'max_input_vars' => ['label' => __('Max Input Vars', 'maxlimits-increase-maximum-limits'), 'desc' => __('Max variables accepted.', 'maxlimits-increase-maximum-limits')],
+                                ];
+
+                                foreach ($fields as $key => $meta) {
+                                    $this->render_field($key, $meta, $limits, $options_def[$key]);
+                                }
+                                ?>
+                            </div>
+                        </div>
+
+                        <!-- Advanced Card -->
+                        <div class="maxlimits-card">
+                            <div class="maxlimits-card-header">
+                                <h2><?php _e('Advanced Configuration', 'maxlimits-increase-maximum-limits'); ?></h2>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" name="write_to_htaccess" value="1" <?php checked($advanced['write_to_htaccess'] ?? 0, 1); ?>>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="maxlimits-card-body">
+                                <p class="description" style="margin-top:0;">
+                                    <strong><?php _e('Direct .htaccess Writing', 'maxlimits-increase-maximum-limits'); ?></strong><br>
+                                    <?php _e('If enabled, MaxLimits will write rules directly to your .htaccess file. Use this if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="action-bar">
+                            <button type="submit" class="btn-primary submit-btn">
+                                <span class="spinner-icon"></span>
+                                <span class="text"><?php _e('Save Changes', 'maxlimits-increase-maximum-limits'); ?></span>
+                            </button>
+                        </div>
+
+                    </form>
+
+                    <!-- Manual Code Generator -->
+                    <div class="maxlimits-card" style="margin-top: 2rem;">
+                        <div class="maxlimits-card-header">
+                            <h2><?php _e('Manual Configuration', 'maxlimits-increase-maximum-limits'); ?></h2>
+                        </div>
+                        <div class="tab-nav">
+                            <button class="tab-btn active" data-target="tab-user-ini">.user.ini</button>
+                            <button class="tab-btn" data-target="tab-htaccess">.htaccess</button>
+                        </div>
+                        <div id="tab-user-ini" class="tab-content active">
+                            <p class="description">
+                                <?php _e('Add this to your .user.ini file if settings don\'t apply.', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
+                            <textarea class="code-block" readonly
+                                onclick="this.select()"><?php echo esc_textarea($snippets['user_ini']); ?></textarea>
+                        </div>
+                        <div id="tab-htaccess" class="tab-content">
+                            <p class="description">
+                                <?php _e('Add this to your .htaccess file for Apache servers.', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
+                            <textarea class="code-block" readonly
+                                onclick="this.select()"><?php echo esc_textarea($snippets['htaccess']); ?></textarea>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Sidebar -->
+                <div class="maxlimits-sidebar">
+
+                    <!-- Server Values Widget -->
+                    <div class="maxlimits-card">
+                        <div class="maxlimits-card-header">
+                            <h2><?php _e('Server Status', 'maxlimits-increase-maximum-limits'); ?></h2>
+                        </div>
+                        <div class="maxlimits-card-body">
+                            <div id="maxlimits-server-values">
+                                <?php echo $this->get_server_limits_html(); ?>
+                            </div>
+                            <p class="description" style="margin-top: 1rem; text-align: center;">
+                                <?php _e('Values reported by PHP.', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Rating Widget -->
+                    <div class="maxlimits-card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe);">
+                        <div class="maxlimits-card-body" style="text-align: center;">
+                            <h3 style="margin-top:0; color: #0284c7;">
+                                <?php _e('Love MaxLimits?', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                            <p style="font-size: 13px; color: #334155; margin-bottom: 1rem;">
+                                <?php _e('Please rate us 5 stars on WordPress.org to help us grow!', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
+                            <a href="https://wordpress.org/support/plugin/maxlimits-increase-maximum-limits/reviews/#new-post"
+                                target="_blank" class="btn-secondary"
+                                style="width:100%; display:block; text-align:center; box-sizing: border-box;">
+                                <?php _e('Rate Plugin ★★★★★', 'maxlimits-increase-maximum-limits'); ?>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+        <?php
+    }
+
+    private function render_field($key, $meta, $current_limits, $options)
+    {
+        $current_val = $current_limits[$key] ?? '';
+        $is_custom = !in_array($current_val, $options['values']) && !empty($current_val);
+        $select_val = $is_custom ? 'custom' : $current_val;
+        ?>
+        <div class="form-group">
+            <label for="<?php echo esc_attr($key); ?>"><?php echo esc_html($meta['label']); ?></label>
+            <div class="input-wrapper">
+                <select id="<?php echo esc_attr($key); ?>" name="limits[<?php echo esc_attr($key); ?>]"
+                    class="maxlimits-select">
+                    <option value="" <?php selected($select_val, ''); ?>>
+                        <?php _e('Default', 'maxlimits-increase-maximum-limits'); ?>
+                    </option>
+                    <?php foreach ($options['values'] as $val): ?>
+                        <option value="<?php echo esc_attr($val); ?>" <?php selected($select_val, $val); ?>>
+                            <?php echo esc_html($val); ?>
+                        </option>
+                    <?php endforeach; ?>
+                    <option value="custom" <?php selected($select_val, 'custom'); ?>>
+                        <?php _e('Custom', 'maxlimits-increase-maximum-limits'); ?>
+                    </option>
+                </select>
+
+                <input type="number" name="limits[<?php echo esc_attr($key); ?>_custom]"
+                    class="maxlimits-input maxlimits-custom-input"
+                    value="<?php echo $is_custom ? esc_attr($current_val) : ''; ?>" placeholder="Value" style="display: none;">
+
+                <span class="unit-label"><?php echo esc_html($options['label']); ?></span>
+            </div>
+            <p class="description"><?php echo esc_html($meta['desc']); ?></p>
+        </div>
+        <?php
+    }
+
+    /**
+     * AJAX Handler: Save Settings
+     */
+    public function ajax_save_settings()
+    {
+        check_ajax_referer('maxlimits-nonce', 'security');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => 'Unauthorized']);
+        }
+
+        // 1. Sanitize & Save Limits
+        $raw_limits = $_POST['limits'] ?? [];
+        $clean_limits = [];
+        $limit_defs = $this->core->get_limit_options();
+
+        foreach ($limit_defs as $key => $def) {
+            if (isset($raw_limits[$key])) {
+                if ($raw_limits[$key] === 'custom') {
+                    $custom_val = $raw_limits[$key . '_custom'] ?? '';
+                    if (!empty($custom_val)) {
+                        $clean_limits[$key] = absint($custom_val);
+                    }
+                } elseif ($raw_limits[$key] !== '') {
+                    $clean_limits[$key] = absint($raw_limits[$key]);
+                }
+            }
+        }
+
+        update_option($this->core->limit_option_name, $clean_limits);
+
+        // 2. Sanitize & Save Advanced
+        $write_htaccess = isset($_POST['write_to_htaccess']) ? 1 : 0;
+        $advanced = ['write_to_htaccess' => $write_htaccess];
+        update_option($this->core->advanced_option_name, $advanced);
+
+        // 3. Handle .htaccess writing if enabled
+        if ($write_htaccess) {
+            $this->update_htaccess($clean_limits);
+        } else {
+            // If disabled, we should remove our rules if they exist
+            $this->remove_htaccess_rules();
+        }
+
+        // Flush general cache
+        wp_cache_flush();
+
+        wp_send_json_success(['message' => 'Settings saved successfully.']);
+    }
+
+    /**
+     * AJAX Handler: Get Server Limits HTML
+     */
+    public function ajax_get_server_limits()
+    {
+        check_ajax_referer('maxlimits-nonce', 'security');
+        wp_send_json_success(['html' => $this->get_server_limits_html()]);
+    }
+
+    private function get_server_limits_html()
+    {
+        $limits = [
+            __('Upload Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'upload_max_filesize', 'min' => 64],
+            __('Post Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'post_max_size', 'min' => 64],
+            __('Memory Limit', 'maxlimits-increase-maximum-limits') => ['key' => 'memory_limit', 'min' => 256],
+            __('Max Execution', 'maxlimits-increase-maximum-limits') => ['key' => 'max_execution_time', 'min' => 300],
+            __('Max Input Time', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_time', 'min' => 300],
+            __('Max Input Vars', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_vars', 'min' => 3000],
+        ];
+
+        $html = '<ul class="status-list">';
+        foreach ($limits as $label => $data) {
+            $val_str = ini_get($data['key']);
+            $val_int = intval($val_str);
+            $class = ($val_int >= $data['min']) ? 'ok' : 'warning';
+
+            $html .= sprintf(
+                '<li class="status-item"><span class="status-label">%s</span><span class="status-value %s">%s</span></li>',
+                esc_html($label),
+                esc_attr($class),
+                esc_html($val_str)
+            );
+        }
+        $html .= '</ul>';
+        return $html;
+    }
+
+    private function update_htaccess($limits)
+    {
+        $htaccess_file = get_home_path() . '.htaccess';
+        if (!is_writable($htaccess_file))
+            return;
+
+        if (!function_exists('insert_with_markers')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+
+        $snippets = $this->core->get_ini_code_snippets($limits);
+        // We only need the inner content, insert_with_markers adds the BEGIN/END tags
+        // But my get_ini_code_snippets adds them too. Let me strip them or just use a raw generator.
+        // Actually, insert_with_markers takes an array or string. It wraps it with the markers. 
+        // My get_ini_code_snippets returns the full block including markers.
+        // So I should clean it up or rewrite the logic slightly.
+
+        // Let's just regenerate the lines here for safety/clarity without markers
+        $lines = [];
+        $map = [
+            'upload_max_filesize' => 'php_value upload_max_filesize',
+            'post_max_size' => 'php_value post_max_size',
+            'memory_limit' => 'php_value memory_limit',
+            'max_execution_time' => 'php_value max_execution_time',
+            'max_input_time' => 'php_value max_input_time',
+            'max_input_vars' => 'php_value max_input_vars',
+        ];
+
+        foreach ($map as $key => $directive) {
+            if (!empty($limits[$key])) {
+                $suffix = in_array($key, ['upload_max_filesize', 'post_max_size', 'memory_limit']) ? 'M' : '';
+                $lines[] = $directive . ' ' . $limits[$key] . $suffix;
+            }
+        }
+
+        insert_with_markers($htaccess_file, 'MaxLimits', $lines);
+    }
+
+    private function remove_htaccess_rules()
+    {
+        $htaccess_file = get_home_path() . '.htaccess';
+        if (!is_writable($htaccess_file))
+            return;
+
+        if (!function_exists('insert_with_markers')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+
+        insert_with_markers($htaccess_file, 'MaxLimits', []);
+    }
+
+    public function register_dashboard_widget()
+    {
+        if (current_user_can('manage_options')) {
+            wp_add_dashboard_widget(
+                'maxlimits_dashboard',
+                __('MaxLimits Server Status', 'maxlimits-increase-maximum-limits'),
+                function () {
+                    echo '<div class="maxlimits-wrap" style="padding:0; min-height:auto;">' . $this->get_server_limits_html() . '</div>';
+                    echo '<style>#maxlimits_dashboard .status-label { font-size:12px; } #maxlimits_dashboard .status-value { font-size:11px; }</style>';
+                }
+            );
+        }
+    }
+
+    /**
+     * Render the tracking consent notice
+     */
+    public function render_tracking_notice()
+    {
+        // Only show if pending
+        if (!get_option('maxlimits_tracking_pending')) {
+            return;
+        }
+
+        // Output the notice
+        ?>
+        <div class="notice notice-info is-dismissible maxlimits-tracking-notice"
+            style="border-left-color: #0073aa; padding:15px 20px;">
+            <p style="margin: 5px 0 10px; font-weight: 600; font-size:14px; color: #1d2327;">
+                <?php _e('Enable Security Alerts & Feature Improvements', 'maxlimits-increase-maximum-limits'); ?>
+            </p>
+            <p style="margin: 0 0 15px; color: #3c434a; max-width: 800px; line-height: 1.5;">
+                <?php _e('Help us keep MaxLimits secure and compatible with your site. By allowing us to collect basic non-sensitive environment data (like WP version and language), we can ensure better stability and faster security updates for you.', 'maxlimits-increase-maximum-limits'); ?>
+            </p>
+            <p style="margin:0;">
+                <button class="button button-primary maxlimits-track-allow"
+                    style="background-color: #0073aa; border-color: #0073aa;"><?php _e('Allow & Continue', 'maxlimits-increase-maximum-limits'); ?></button>
+            </p>
+
+            <script>
+                jQuery(document).ready(function ($) {
+                    var notice = $('.maxlimits-tracking-notice');
+
+                    // Handle "Allow"
+                    notice.on('click', '.maxlimits-track-allow', function (e) {
+                        e.preventDefault();
+                        var btn = $(this);
+                        btn.prop('disabled', true).text('<?php echo esc_js(__('Enabling...', 'maxlimits-increase-maximum-limits')); ?>');
+
+                        $.post(ajaxurl, {
+                            action: 'maxlimits_tracking_consent',
+                            consent: 1,
+                            nonce: '<?php echo wp_create_nonce('maxlimits-tracking-nonce'); ?>'
+                        }, function () {
+                            notice.slideUp();
+                        });
+                    });
+
+                    // Handle "Dismiss" (X button)
+                    notice.on('click', '.notice-dismiss', function () {
+                        $.post(ajaxurl, {
+                            action: 'maxlimits_tracking_consent',
+                            consent: 0,
+                            nonce: '<?php echo wp_create_nonce('maxlimits-tracking-nonce'); ?>'
+                        });
+                    });
+                });
+            </script>
+        </div>
+        <?php
+    }
+
+    /**
+     * AJAX Handler: Tracking Consent
+     */
+    public function ajax_handle_tracking_consent()
+    {
+        check_ajax_referer('maxlimits-tracking-nonce', 'nonce');
+
+        $consent = !empty($_POST['consent']) ? 1 : 0;
+
+        delete_option('maxlimits_tracking_pending');
+        update_option('maxlimits_allow_tracking', $consent);
+
+        if ($consent) {
+            $this->send_tracking_data('activate');
+        }
+
+        wp_send_json_success();
+    }
+
+    public function send_tracking_data($status = 'active')
+    {
+        if (!function_exists('maxlimits_get_base_data'))
+            return;
+
+        $data = maxlimits_get_base_data();
+        $data['status'] = $status;
+
+        maxlimits_send_to_api($data);
+    }
+}
