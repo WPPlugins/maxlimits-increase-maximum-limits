@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.6
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -105,7 +105,7 @@ The optional "Direct .htaccess Writing" feature is **off by default** and only u
 
 == Changelog ==
 
-= 1.2.2 =
+= 1.2.6 =
 * **Major UI Overhaul:** Rebuilt the entire settings page with a modern, smooth, "premium" design.
 * **New:** AJAX-powered saving for instant updates without page reloads.
 * **New:** Real-time server limit checking.
