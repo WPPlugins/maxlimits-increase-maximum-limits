@@ -8,7 +8,7 @@ class MaxLimits_Notice
 {
 
     private static $instance = null;
-    private $api_base = 'http://127.0.0.1:8001/api/woocommerce';
+    private $api_base = 'https://portal.dominopress.com/api/woocommerce';
 
     public static function instance()
     {
