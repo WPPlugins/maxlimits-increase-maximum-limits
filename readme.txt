@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.2.7
+Stable tag: 1.3.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -76,8 +76,8 @@ It means your web hosting provider has locked these specific PHP settings at the
 4.  Now, set your desired limits in the "Limit Settings" card above.
 5.  Click the "Save Limits" button. This should now work in one click.
 6.  The plugin will write the rules to your `.htaccess` file.
-You should see a "Settings saved" notice and a blue notice saying ".htaccess file updated successfully."
-7.  **You must refresh the page** to see the new values appear in the "Current Server Values" panel.
+7.  You should see a "Settings saved" notice and a blue notice saying ".htaccess file updated successfully."
+8.  **You must refresh the page** to see the new values appear in the "Current Server Values" panel.
 This is normal for `.htaccess` changes.
 
 = What are generally good values to set? =
@@ -104,6 +104,14 @@ The default method only *attempts* to modify PHP settings temporarily at runtime
 The optional "Direct .htaccess Writing" feature is **off by default** and only uses the official `insert_with_markers()` WordPress function, which is the safest way to modify the file.
 
 == Changelog ==
+
+= 1.3.0 =
+* **Performance Fix:** Fixed a critical issue where the plugin was making blocking remote requests on every page load. Implemented transient caching (12 hours) to ensure zero impact on site speed.
+* **Fix:** Fixed an issue where the tracking notice dismissal (X button) was not working reliably.
+* **UX Improvement:** Server Status now correctly converts and displays values like "2G" as "2048M" for better readability and consistent comparison.
+* **UX Improvement:** Added a helpful tip in the sidebar for users whose values are not updating.
+* **UI:** Added "Our Other Plugins" button to the header and improved header layout.
+* **Update:** General code cleanup and version bump.
 
 = 1.2.7 =
 * **Major UI Overhaul:** Rebuilt the entire settings page with a modern, smooth, "premium" design.

@@ -63,13 +63,21 @@ class MaxLimits_Admin
         ?>
         <div class="wrap maxlimits-wrap">
 
-            <div class="maxlimits-header">
-                <div class="maxlimits-brand">
+            <div class="maxlimits-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="maxlimits-brand" style="display: flex; align-items: center;">
                     <div class="maxlimits-logo-icon">M</div>
-                    <h1><?php _e('MaxLimits', 'maxlimits-increase-maximum-limits'); ?></h1>
+                    <h1 style="margin: 0; line-height: 1;"><?php _e('MaxLimits', 'maxlimits-increase-maximum-limits'); ?></h1>
+                    <a href="https://dominopress.com" target="_blank" class="author-link"
+                        style="margin-left: 12px; font-size: 13px; font-weight: 500; color: #64748b; text-decoration: none; align-self: flex-end; padding-bottom: 2px;"><?php _e('by DominoPress', 'maxlimits-increase-maximum-limits'); ?></a>
                 </div>
-                <a href="https://dominopress.com" target="_blank"
-                    class="author-link"><?php _e('by DominoPress', 'maxlimits-increase-maximum-limits'); ?></a>
+                <div class="maxlimits-actions">
+                    <a href="https://dominopress.com/plugins" target="_blank" class="button button-secondary"
+                        style="font-weight: 600;">
+                        <?php _e('Our Other Plugins', 'maxlimits-increase-maximum-limits'); ?> <span
+                            class="dashicons dashicons-external"
+                            style="font-size: 14px; line-height: 1.5; text-decoration: none;"></span>
+                    </a>
+                </div>
             </div>
 
             <div class="maxlimits-container">
@@ -167,9 +175,18 @@ class MaxLimits_Admin
                             <div id="maxlimits-server-values">
                                 <?php echo $this->get_server_limits_html(); ?>
                             </div>
-                            <p class="description" style="margin-top: 1rem; text-align: center;">
-                                <?php _e('Values reported by PHP.', 'maxlimits-increase-maximum-limits'); ?>
+                            <p class="description"
+                                style="margin-top: 1rem; text-align: center; color: #646970; font-style: italic;">
+                                <?php _e('Values currently reported by PHP.', 'maxlimits-increase-maximum-limits'); ?>
                             </p>
+
+                            <div
+                                style="background: #fff8e6; border: 1px solid #ffcc00; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 13px; color: #8a6d3b; text-align: center; line-height: 1.4;">
+                                <strong><?php _e('Values not increasing?', 'maxlimits-increase-maximum-limits'); ?></strong><br>
+                                <span style="display:block; margin-top:4px;">
+                                    <?php _e('Enable "Advanced Configuration" if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?>
+                                </span>
+                            </div>
                         </div>
                     </div>
 
@@ -303,16 +320,44 @@ class MaxLimits_Admin
         ];
 
         $html = '<ul class="status-list">';
+        $byte_keys = ['upload_max_filesize', 'post_max_size', 'memory_limit'];
+
         foreach ($limits as $label => $data) {
-            $val_str = ini_get($data['key']);
-            $val_int = intval($val_str);
-            $class = ($val_int >= $data['min']) ? 'ok' : 'warning';
+            $raw_val = ini_get($data['key']);
+            $is_byte_value = in_array($data['key'], $byte_keys);
+
+            if ($is_byte_value) {
+                // Convert to bytes then to MB for comparison/display
+                $bytes = wp_convert_hr_to_bytes($raw_val);
+
+                // Handle -1 (Unlimited)
+                if ($bytes === -1) {
+                    $val_compare = PHP_INT_MAX;
+                    $display_val = __('Unlimited', 'maxlimits-increase-maximum-limits');
+                } else {
+                    $val_compare = $bytes / 1048576; // Convert Bytes to MB
+                    $display_val = round($val_compare) . 'M';
+                }
+            } else {
+                // Integer values (Time, Count)
+                $val_compare = intval($raw_val);
+                // Handle 0 or -1 as unlimited for execution time (though 0 is usually infinite)
+                if (($data['key'] === 'max_execution_time' || $data['key'] === 'max_input_time') && ($val_compare === 0 || $val_compare === -1)) {
+                    $val_compare = PHP_INT_MAX;
+                    $display_val = __('Unlimited', 'maxlimits-increase-maximum-limits');
+                } else {
+                    $display_val = $raw_val;
+                }
+            }
+
+            // Determine status
+            $class = ($val_compare >= $data['min']) ? 'ok' : 'warning';
 
             $html .= sprintf(
                 '<li class="status-item"><span class="status-label">%s</span><span class="status-value %s">%s</span></li>',
                 esc_html($label),
                 esc_attr($class),
-                esc_html($val_str)
+                esc_html($display_val)
             );
         }
         $html .= '</ul>';

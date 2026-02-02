@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MaxLimits - Increase Maximum Upload, Post & PHP Limits
  * Description:       Easily increase max upload size, post size, and PHP limits. A user-friendly solution for common WordPress limit issues.
- * Version:           1.2.7
+ * Version:           1.3.0
  * Author:            DominoPress
  * Author URI:        https://dominopress.com
  * License:           GPL v2 or later
@@ -11,7 +11,7 @@
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Tested up to:      6.9
- * Stable tag:        1.2.7
+ * Stable tag:        1.3.0
  * Tags:              max upload size, php limits, memory limit, execution time, max_input_vars
  */
 
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('MAXLIMITS_VERSION', '1.2.7');
+define('MAXLIMITS_VERSION', '1.3.0');
 define('MAXLIMITS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('MAXLIMITS_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('MAXLIMITS_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -28,12 +28,16 @@ define('MAXLIMITS_PLUGIN_BASENAME', plugin_basename(__FILE__));
 require_once MAXLIMITS_PLUGIN_DIR . 'includes/class-maxlimits-core.php';
 require_once MAXLIMITS_PLUGIN_DIR . 'includes/class-maxlimits-admin.php';
 require_once MAXLIMITS_PLUGIN_DIR . 'includes/class-maxlimits-notice.php';
+require_once MAXLIMITS_PLUGIN_DIR . 'includes/class-maxlimits-insights.php';
 
 // Initialize Core (Applying Limits)
 MaxLimits_Core::instance();
 
 // Initialize Notice Helper
 MaxLimits_Notice::instance();
+
+// Initialize Insights (Tracking)
+new MaxLimits_Insights();
 
 // Initialize Admin UI
 if (is_admin()) {
@@ -59,45 +63,19 @@ function maxlimits_add_action_links($links)
 register_activation_hook(__FILE__, 'maxlimits_activate');
 function maxlimits_activate()
 {
-	// Reset any dismissal state to show the notice again upon fresh activation
-	update_option('maxlimits_tracking_pending', true);
-	delete_option('maxlimits_tracking_dismissed');
+	// Indicate that the plugin has just been activated (for tracking)
+	update_option('maxlimits_just_activated', 'yes');
+
+	// Create an instance of Insights to potentially send 'active' event 
+	// (though in WP admin it will be handled by the constructor's admin_init)
 }
 
 register_deactivation_hook(__FILE__, 'maxlimits_deactivate');
 function maxlimits_deactivate()
 {
 	// Only track deactivation if the user had previously allowed it
-	if (get_option('maxlimits_allow_tracking')) {
-		$data = maxlimits_get_base_data();
-		$data['status'] = 'inactive';
-		maxlimits_send_to_api($data);
+	if (get_option('maxlimits_insights_consent') === 'yes') {
+		$insights = new MaxLimits_Insights();
+		$insights->send_event('deactive');
 	}
-}
-
-function maxlimits_get_base_data()
-{
-	return [
-		'site_url' => get_site_url(),
-		'admin_email' => get_option('admin_email'),
-		'blogname' => get_option('blogname'),
-		'language' => get_locale(),
-		'wp_version' => get_bloginfo('version'),
-		'plugin_version' => MAXLIMITS_VERSION,
-		'plugin_name' => 'maxlimits'
-	];
-}
-
-function maxlimits_send_to_api($data)
-{
-	$api_url = 'https://portal.dominopress.com/api/plugin/activate';
-
-	$args = [
-		'body' => json_encode($data),
-		'headers' => ['Content-Type' => 'application/json'],
-		'timeout' => 5,
-		'blocking' => false,
-	];
-
-	wp_remote_post($api_url, $args);
 }

@@ -35,30 +35,41 @@ class MaxLimits_Notice
 
     public function render_notice()
     {
-        $shop_url = get_site_url();
-        $api_url = add_query_arg('shop_url', $shop_url, $this->api_base . '/shop/notice');
+        $cached = get_transient('maxlimits_shop_notice_data');
 
-        $response = wp_remote_get($api_url, [
-            'timeout' => 5,
-        ]);
+        if (false === $cached) {
+            $shop_url = get_site_url();
+            $api_url = add_query_arg('shop_url', $shop_url, $this->api_base . '/shop/notice');
 
-        if (is_wp_error($response)) {
+            $response = wp_remote_get($api_url, [
+                'timeout' => 5,
+            ]);
+
+            if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+                // Cache failure for a shorter time to retry later (e.g. 1 hour)
+                set_transient('maxlimits_shop_notice_data', 'empty', HOUR_IN_SECONDS);
+                return;
+            }
+
+            $body_content = wp_remote_retrieve_body($response);
+            $data = json_decode($body_content, true);
+
+            if (!isset($data['notice']) || empty($data['notice']) || !$data['notice']['is_enabled']) {
+                // Cache empty result
+                set_transient('maxlimits_shop_notice_data', 'empty', 12 * HOUR_IN_SECONDS);
+                return;
+            }
+
+            // Cache valid result
+            $cached = $data['notice'];
+            set_transient('maxlimits_shop_notice_data', $cached, 12 * HOUR_IN_SECONDS);
+        }
+
+        if (empty($cached) || $cached === 'empty') {
             return;
         }
 
-        $status_code = wp_remote_retrieve_response_code($response);
-        if ($status_code !== 200) {
-            return;
-        }
-
-        $body_content = wp_remote_retrieve_body($response);
-        $data = json_decode($body_content, true);
-
-        if (!isset($data['notice']) || empty($data['notice']) || !$data['notice']['is_enabled']) {
-            return;
-        }
-
-        $notice = $data['notice'];
+        $notice = $cached;
         $notice_id = $notice['id'];
         $notice_body = $notice['body'];
         ?>
