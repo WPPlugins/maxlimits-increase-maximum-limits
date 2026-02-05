@@ -190,6 +190,59 @@ class MaxLimits_Admin
                         </div>
                     </div>
 
+                    <!-- DominoPost Promo Widget -->
+                    <!-- DominoPost Promo Widget -->
+                    <div class="maxlimits-card" style="border-top: 4px solid #7c3aed;">
+                        <div class="maxlimits-card-header">
+                            <h2 style="display:flex; align-items:center;">
+                                <span class="dashicons dashicons-edit" style="margin-right:8px; color:#7c3aed;"></span>
+                                <?php _e('Improve Post Editor?', 'maxlimits-increase-maximum-limits'); ?>
+                            </h2>
+                        </div>
+                        <div class="maxlimits-card-body">
+                            <p style="margin-top:0; color: #50575e; font-size: 13px;">
+                                <?php _e('Upgrade your content creation workflow. Get advanced tools directly inside your WordPress editor.', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
+                            <ul style="margin: 12px 0; list-style: none; padding: 0;">
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-yes"
+                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
+                                    <?php _e('Automatic Table of Contents', 'maxlimits-increase-maximum-limits'); ?>
+                                </li>
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-yes"
+                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
+                                    <?php _e('Broken Link Scanner', 'maxlimits-increase-maximum-limits'); ?>
+                                </li>
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-yes"
+                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
+                                    <?php _e('Estimated Reading Time', 'maxlimits-increase-maximum-limits'); ?>
+                                </li>
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-yes"
+                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
+                                    <?php _e('Title Case Converter', 'maxlimits-increase-maximum-limits'); ?>
+                                </li>
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-yes"
+                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
+                                    <?php _e('CTA Buttons, Emoji & Find/Replace', 'maxlimits-increase-maximum-limits'); ?>
+                                </li>
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-plus"
+                                        style="color: #7c3aed; margin-right: 6px; font-size: 16px; font-weight: bold;"></span>
+                                    <strong><?php _e('Many More Premium Features for FREE', 'maxlimits-increase-maximum-limits'); ?></strong>
+                                </li>
+                            </ul>
+                            <a href="<?php echo esc_url(admin_url('plugin-install.php?s=dominopost&tab=search&type=term')); ?>"
+                                target="_blank" class="btn-primary"
+                                style="width:100%; display:block; text-align:center; box-sizing: border-box; background: #7c3aed; border-color: #7c3aed;">
+                                <?php _e('Get DominoPost Free', 'maxlimits-increase-maximum-limits'); ?>
+                            </a>
+                        </div>
+                    </div>
+
                     <!-- Rating Widget -->
                     <div class="maxlimits-card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe);">
                         <div class="maxlimits-card-body" style="text-align: center;">
@@ -454,34 +507,12 @@ class MaxLimits_Admin
                     style="background-color: #0073aa; border-color: #0073aa;"><?php _e('Allow & Continue', 'maxlimits-increase-maximum-limits'); ?></button>
             </p>
 
-            <script>
-                jQuery(document).ready(function ($) {
+            <script>         jQuery(document).ready(function ($) {
                     var notice = $('.maxlimits-tracking-notice');
-
-                    // Handle "Allow"
-                    notice.on('click', '.maxlimits-track-allow', function (e) {
-                        e.preventDefault();
-                        var btn = $(this);
-                        btn.prop('disabled', true).text('<?php echo esc_js(__('Enabling...', 'maxlimits-increase-maximum-limits')); ?>');
-
-                        $.post(ajaxurl, {
-                            action: 'maxlimits_tracking_consent',
-                            consent: 1,
-                            nonce: '<?php echo wp_create_nonce('maxlimits-tracking-nonce'); ?>'
-                        }, function () {
-                            notice.slideUp();
-                        });
-                    });
-
-                    // Handle "Dismiss" (X button)
-                    notice.on('click', '.notice-dismiss', function () {
-                        $.post(ajaxurl, {
-                            action: 'maxlimits_tracking_consent',
-                            consent: 0,
-                            nonce: '<?php echo wp_create_nonce('maxlimits-tracking-nonce'); ?>'
-                        });
-                    });
+                    // Handle "Allow"             notice.on('click', '.maxlimits-track-allow', function (e) {                 e.preventDefault();                 var btn = $(this);                 btn.prop('disabled', true).text('<?php echo esc_js(__('Enabling...', 'maxlimits-increase-maximum-limits')); ?>');
+                    $.post(ajaxurl, { action: 'maxlimits_tracking_consent', consent: 1, nonce: '<?php echo wp_create_nonce('maxlimits-tracking-nonce'); ?>' }, function () { notice.slideUp(); });
                 });
+                // Handle "Dismiss" (X button)             notice.on('click', '.notice-dismiss', function () {                 $.post(ajaxurl, {                     action: 'maxlimits_tracking_consent',                     consent: 0,                     nonce: '<?php echo wp_create_nonce('maxlimits-tracking-nonce'); ?>'                 });             });         });
             </script>
         </div>
         <?php

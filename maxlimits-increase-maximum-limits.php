@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MaxLimits - Increase Maximum Upload, Post & PHP Limits
  * Description:       Easily increase max upload size, post size, and PHP limits. A user-friendly solution for common WordPress limit issues.
- * Version:           1.3.0
+ * Version:           1.3.1
  * Author:            DominoPress
  * Author URI:        https://dominopress.com
  * License:           GPL v2 or later
@@ -11,7 +11,7 @@
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Tested up to:      6.9
- * Stable tag:        1.3.0
+ * Stable tag:        1.3.1
  * Tags:              max upload size, php limits, memory limit, execution time, max_input_vars
  */
 
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('MAXLIMITS_VERSION', '1.3.0');
+define('MAXLIMITS_VERSION', '1.3.1');
 define('MAXLIMITS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('MAXLIMITS_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('MAXLIMITS_PLUGIN_BASENAME', plugin_basename(__FILE__));

@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -92,9 +92,21 @@ Ensure `post_max_size` is equal to or greater than `upload_max_filesize`.
 
 = What data is collected if I allow usage tracking? =
 
-If you opt-in, the plugin sends anonymous, non-sensitive data **one time**: your site URL, admin email (used only for potential support context if needed, not stored long-term), site name, site language, WordPress version, plugin version, and the timestamp.
-No personal data, site content, or specific settings are ever collected.
-This helps us understand usage patterns (like WP versions) and prioritize improvements.
+We believe in complete transparency. We take your privacy very seriously.
+**We do NOT collect any sensitive data.** No personal information, no site content, no passwords, and no specific settings are ever collected.
+
+To provide you with better service and develop more relevant features, we may collect some **anonymous, non-sensitive usage data** if you opt-in.
+This data serves a single purpose: **Optimization & Improvement.**
+
+**What is collected (only if you opt-in):**
+*   Site URL & Name (to differentiate installs)
+*   WordPress & PHP Version (to ensure compatibility with your environment)
+*   Plugin Version (to track update adoption)
+*   Server Software (to debug server-specific issues like Apache vs Nginx)
+*   Admin Email (Optional: Used strictly for critical security alerts or support context if you contact us; not for marketing spam).
+
+This helps us prioritize which features to build next and which old PHP/WP versions we need to support.
+You can skip this at any time.
 
 = Is this plugin safe? =
 
@@ -104,6 +116,12 @@ The default method only *attempts* to modify PHP settings temporarily at runtime
 The optional "Direct .htaccess Writing" feature is **off by default** and only uses the official `insert_with_markers()` WordPress function, which is the safest way to modify the file.
 
 == Changelog ==
+
+= 1.3.1 =
+* **Fix:** Updated the API endpoint URL for the optional usage tracking to ensure data is correctly received.
+* **Improvement:** Added better error logging for API connection issues.
+* **Update:** Removed debug code for tracking reset.
+* **Update:** Version bump for stability.
 
 = 1.3.0 =
 * **Performance Fix:** Fixed a critical issue where the plugin was making blocking remote requests on every page load. Implemented transient caching (12 hours) to ensure zero impact on site speed.
