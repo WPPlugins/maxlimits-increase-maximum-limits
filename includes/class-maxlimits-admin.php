@@ -28,18 +28,24 @@ class MaxLimits_Admin
 
     public function add_admin_menu()
     {
-        add_options_page(
+        add_menu_page(
             __('MaxLimits Settings', 'maxlimits-increase-maximum-limits'),
             __('MaxLimits', 'maxlimits-increase-maximum-limits'),
             'manage_options',
             $this->menu_slug,
-            [$this, 'render_page']
+            [$this, 'render_page'],
+            'dashicons-performance' // Icon
         );
     }
 
     public function enqueue_assets($hook)
     {
-        if ($hook !== 'settings_page_' . $this->menu_slug) {
+        // Enqueue deactivation script on plugins page
+        if ($hook === 'plugins.php') {
+            wp_enqueue_script('maxlimits-deactivation', plugins_url('../assets/js/admin-deactivation.js', __FILE__), ['jquery'], MAXLIMITS_VERSION, true);
+        }
+
+        if ($hook !== 'toplevel_page_' . $this->menu_slug) {
             return;
         }
 
@@ -196,7 +202,7 @@ class MaxLimits_Admin
                         <div class="maxlimits-card-header">
                             <h2 style="display:flex; align-items:center;">
                                 <span class="dashicons dashicons-edit" style="margin-right:8px; color:#7c3aed;"></span>
-                                <?php _e('Improve Post Editor?', 'maxlimits-increase-maximum-limits'); ?>
+                                <?php _e('FREE AI Writer & Post Editor', 'maxlimits-increase-maximum-limits'); ?>
                             </h2>
                         </div>
                         <div class="maxlimits-card-body">
@@ -204,6 +210,11 @@ class MaxLimits_Admin
                                 <?php _e('Upgrade your content creation workflow. Get advanced tools directly inside your WordPress editor.', 'maxlimits-increase-maximum-limits'); ?>
                             </p>
                             <ul style="margin: 12px 0; list-style: none; padding: 0;">
+                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                                    <span class="dashicons dashicons-welcome-write-blog"
+                                        style="color: #7c3aed; margin-right: 6px; font-size: 16px;"></span>
+                                    <strong><?php _e('Free Unlimited AI Writer (World\'s First)', 'maxlimits-increase-maximum-limits'); ?></strong>
+                                </li>
                                 <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
                                     <span class="dashicons dashicons-yes"
                                         style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>

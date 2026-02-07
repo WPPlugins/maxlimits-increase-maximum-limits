@@ -1,7 +1,8 @@
 :root {
     --ml-primary: #0f172a;
     --ml-primary-hover: #1e293b;
-    --ml-accent: #3b82f6; /* A vibrant blue */
+    --ml-accent: #3b82f6;
+    /* A vibrant blue */
     --ml-accent-hover: #2563eb;
     --ml-success: #10b981;
     --ml-warning: #f59e0b;
@@ -105,7 +106,7 @@
 }
 
 .maxlimits-card-header {
-    padding: 1.5rem;
+    padding: 1rem;
     border-bottom: 1px solid var(--ml-border);
     display: flex;
     align-items: center;
@@ -309,7 +310,7 @@
 .spinner-icon {
     width: 16px;
     height: 16px;
-    border: 2px solid rgba(255,255,255,0.3);
+    border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 50%;
     border-top-color: #fff;
     animation: spin 1s linear infinite;
@@ -321,7 +322,9 @@
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* Toggle Switch */
@@ -341,7 +344,10 @@
 .slider {
     position: absolute;
     cursor: pointer;
-    top: 0; left: 0; right: 0; bottom: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     background-color: #cbd5e1;
     transition: .4s;
     border-radius: 24px;
@@ -359,11 +365,11 @@
     border-radius: 50%;
 }
 
-input:checked + .slider {
+input:checked+.slider {
     background-color: var(--ml-accent);
 }
 
-input:checked + .slider:before {
+input:checked+.slider:before {
     transform: translateX(20px);
 }
 
@@ -375,7 +381,7 @@ input:checked + .slider:before {
     background: white;
     padding: 1rem 1.5rem;
     border-radius: 10px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
     display: flex;
     align-items: center;
     gap: 12px;
@@ -451,7 +457,7 @@ textarea.code-block {
     background: #1e293b;
     color: #cbd5e1;
     border-radius: 8px;
-    border: none; 
+    border: none;
     resize: vertical;
 }
 
