@@ -173,26 +173,35 @@ class MaxLimits_Admin
                 <div class="maxlimits-sidebar">
 
                     <!-- Server Values Widget -->
-                    <div class="maxlimits-card">
+                    <div class="maxlimits-card sidebar-status-card">
                         <div class="maxlimits-card-header">
-                            <h2><?php _e('Server Status', 'maxlimits-increase-maximum-limits'); ?></h2>
+                            <h2 style="display: flex; align-items: center; gap: 8px;">
+                                <span class="dashicons dashicons-dashboard" style="color: var(--ml-accent);"></span>
+                                <?php _e('Live Server Status', 'maxlimits-increase-maximum-limits'); ?>
+                            </h2>
                         </div>
                         <div class="maxlimits-card-body">
                             <div id="maxlimits-server-values">
-                                <?php echo $this->get_server_limits_html(); ?>
+                                <?php echo $this->get_server_limits_html(false); ?>
                             </div>
-                            <p class="description"
-                                style="margin-top: 1rem; text-align: center; color: #646970; font-style: italic;">
-                                <?php _e('Values currently reported by PHP.', 'maxlimits-increase-maximum-limits'); ?>
-                            </p>
 
-                            <div
-                                style="background: #fff8e6; border: 1px solid #ffcc00; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 13px; color: #8a6d3b; text-align: center; line-height: 1.4;">
-                                <strong><?php _e('Values not increasing?', 'maxlimits-increase-maximum-limits'); ?></strong><br>
-                                <span style="display:block; margin-top:4px;">
-                                    <?php _e('Enable "Advanced Configuration" if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?>
-                                </span>
+                            <div class="maxlimits-status-hint">
+                                <div class="hint-icon">
+                                    <span class="dashicons dashicons-info"></span>
+                                </div>
+                                <div class="hint-content">
+                                    <strong><?php _e('Values not increasing?', 'maxlimits-increase-maximum-limits'); ?></strong>
+                                    <p><?php _e('Enable "Advanced Configuration" if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?>
+                                    </p>
+                                </div>
                             </div>
+
+                            <p class="description"
+                                style="text-align: center; margin-top: 1.5rem; color: #94a3b8; font-size: 11px;">
+                                <span class="dashicons dashicons-update"
+                                    style="font-size: 12px; width: 12px; height: 12px; margin-right: 4px;"></span>
+                                <?php _e('Real-time values from your server environment.', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
                         </div>
                     </div>
 
@@ -369,21 +378,21 @@ class MaxLimits_Admin
     public function ajax_get_server_limits()
     {
         check_ajax_referer('maxlimits-nonce', 'security');
-        wp_send_json_success(['html' => $this->get_server_limits_html()]);
+        wp_send_json_success(['html' => $this->get_server_limits_html(false)]);
     }
 
-    private function get_server_limits_html()
+    private function get_server_limits_html($show_footer = true)
     {
         $limits = [
-            __('Upload Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'upload_max_filesize', 'min' => 64],
-            __('Post Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'post_max_size', 'min' => 64],
-            __('Memory Limit', 'maxlimits-increase-maximum-limits') => ['key' => 'memory_limit', 'min' => 256],
-            __('Max Execution', 'maxlimits-increase-maximum-limits') => ['key' => 'max_execution_time', 'min' => 300],
-            __('Max Input Time', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_time', 'min' => 300],
-            __('Max Input Vars', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_vars', 'min' => 3000],
+            __('Upload Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'upload_max_filesize', 'min' => 64, 'icon' => 'dashicons-upload'],
+            __('Post Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'post_max_size', 'min' => 64, 'icon' => 'dashicons-cloud-upload'],
+            __('Memory Limit', 'maxlimits-increase-maximum-limits') => ['key' => 'memory_limit', 'min' => 256, 'icon' => 'dashicons-database'],
+            __('Max Execution', 'maxlimits-increase-maximum-limits') => ['key' => 'max_execution_time', 'min' => 300, 'icon' => 'dashicons-clock'],
+            __('Max Input Time', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_time', 'min' => 300, 'icon' => 'dashicons-hourglass'],
+            __('Max Input Vars', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_vars', 'min' => 3000, 'icon' => 'dashicons-list-view'],
         ];
 
-        $html = '<ul class="status-list">';
+        $html = '<div class="maxlimits-dashboard-grid">';
         $byte_keys = ['upload_max_filesize', 'post_max_size', 'memory_limit'];
 
         foreach ($limits as $label => $data) {
@@ -391,21 +400,16 @@ class MaxLimits_Admin
             $is_byte_value = in_array($data['key'], $byte_keys);
 
             if ($is_byte_value) {
-                // Convert to bytes then to MB for comparison/display
                 $bytes = wp_convert_hr_to_bytes($raw_val);
-
-                // Handle -1 (Unlimited)
                 if ($bytes === -1) {
                     $val_compare = PHP_INT_MAX;
                     $display_val = __('Unlimited', 'maxlimits-increase-maximum-limits');
                 } else {
-                    $val_compare = $bytes / 1048576; // Convert Bytes to MB
+                    $val_compare = $bytes / 1048576;
                     $display_val = round($val_compare) . 'M';
                 }
             } else {
-                // Integer values (Time, Count)
                 $val_compare = intval($raw_val);
-                // Handle 0 or -1 as unlimited for execution time (though 0 is usually infinite)
                 if (($data['key'] === 'max_execution_time' || $data['key'] === 'max_input_time') && ($val_compare === 0 || $val_compare === -1)) {
                     $val_compare = PHP_INT_MAX;
                     $display_val = __('Unlimited', 'maxlimits-increase-maximum-limits');
@@ -414,17 +418,33 @@ class MaxLimits_Admin
                 }
             }
 
-            // Determine status
             $class = ($val_compare >= $data['min']) ? 'ok' : 'warning';
 
             $html .= sprintf(
-                '<li class="status-item"><span class="status-label">%s</span><span class="status-value %s">%s</span></li>',
+                '<div class="maxlimits-grid-item %s">
+                    <span class="grid-icon dashicons %s"></span>
+                    <div class="grid-content">
+                        <span class="grid-label">%s</span>
+                        <span class="grid-value %s">%s</span>
+                    </div>
+                </div>',
+                esc_attr($class),
+                esc_attr($data['icon']),
                 esc_html($label),
                 esc_attr($class),
                 esc_html($display_val)
             );
         }
-        $html .= '</ul>';
+        $html .= '</div>';
+        if ($show_footer) {
+            $html .= sprintf(
+                '<div class="maxlimits-dashboard-footer" style="padding: 12px; border-top: 1px solid #f0f0f1; text-align: center;">
+                    <a href="%s" class="button button-link" style="font-size: 13px; font-weight: 500; text-decoration: none;">%s →</a>
+                </div>',
+                esc_url(admin_url('admin.php?page=' . $this->menu_slug)),
+                __('Increase Limits', 'maxlimits-increase-maximum-limits')
+            );
+        }
         return $html;
     }
 
@@ -487,7 +507,97 @@ class MaxLimits_Admin
                 __('MaxLimits Server Status', 'maxlimits-increase-maximum-limits'),
                 function () {
                     echo '<div class="maxlimits-wrap" style="padding:0; min-height:auto;">' . $this->get_server_limits_html() . '</div>';
-                    echo '<style>#maxlimits_dashboard .status-label { font-size:12px; } #maxlimits_dashboard .status-value { font-size:11px; }</style>';
+                    ?>
+                <style>
+                    #maxlimits_dashboard .inside {
+                        padding: 0;
+                        margin: 0;
+                    }
+
+                    .maxlimits-dashboard-grid {
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                        gap: 1px;
+                        background: #e2e8f0;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+
+                    .maxlimits-grid-item {
+                        background: #fff;
+                        padding: 16px 12px;
+                        display: flex;
+                        align-items: center;
+                        transition: all 0.2s ease;
+                    }
+
+                    .maxlimits-grid-item:hover {
+                        background: #f8fafc;
+                        z-index: 1;
+                        box-shadow: inset 0 0 0 1px #cbd5e1;
+                    }
+
+                    .maxlimits-grid-item .grid-icon {
+                        font-size: 18px;
+                        width: 18px;
+                        height: 18px;
+                        margin-right: 14px;
+                        color: #64748b;
+                        opacity: 0.7;
+                    }
+
+                    .maxlimits-grid-item .grid-content {
+                        display: flex;
+                        flex-direction: column;
+                        flex: 1;
+                        overflow: hidden;
+                    }
+
+                    .maxlimits-grid-item .grid-label {
+                        font-size: 10px;
+                        text-transform: uppercase;
+                        letter-spacing: 0.05em;
+                        color: #64748b;
+                        font-weight: 700;
+                        line-height: 1.4;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+
+                    .maxlimits-grid-item .grid-value {
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #0f172a;
+                        line-height: 1.2;
+                        margin-top: 1px;
+                    }
+
+                    .maxlimits-grid-item.warning .grid-value {
+                        color: #d97706;
+                    }
+
+                    .maxlimits-grid-item.ok .grid-value {
+                        color: #059669;
+                    }
+
+                    .maxlimits-dashboard-footer .button-link {
+                        color: #7c3aed !important;
+                        text-decoration: none !important;
+                        font-weight: 600 !important;
+                        transition: color 0.1s ease-in-out;
+                    }
+
+                    .maxlimits-dashboard-footer .button-link:hover {
+                        color: #4f46e5 !important;
+                    }
+
+                    @media (max-width: 480px) {
+                        .maxlimits-dashboard-grid {
+                            grid-template-columns: 1fr;
+                        }
+                    }
+                </style>
+                <?php
                 }
             );
         }
@@ -550,12 +660,7 @@ class MaxLimits_Admin
 
     public function send_tracking_data($status = 'active')
     {
-        if (!function_exists('maxlimits_get_base_data'))
-            return;
-
-        $data = maxlimits_get_base_data();
-        $data['status'] = $status;
-
-        maxlimits_send_to_api($data);
+        $insights = new MaxLimits_Insights();
+        $insights->send_event($status);
     }
 }

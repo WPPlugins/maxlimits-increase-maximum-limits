@@ -8,7 +8,8 @@ class MaxLimits_Notice
 {
 
     private static $instance = null;
-    private $api_base = 'https://portal.dominopress.com/api/woocommerce';
+    private $api_base = 'https://dominopress.com/api/woocommerce';
+    private $plugin_slug = 'maxlimits';
 
     public static function instance()
     {
@@ -26,6 +27,8 @@ class MaxLimits_Notice
         add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
         add_action('wp_ajax_maxlimits_close_notice', [$this, 'ajax_close_notice']);
         add_action('wp_ajax_nopriv_maxlimits_close_notice', [$this, 'ajax_close_notice']);
+        add_action('wp_ajax_maxlimits_notice_interaction', [$this, 'noticeInteraction']);
+        add_action('wp_ajax_nopriv_maxlimits_notice_interaction', [$this, 'noticeInteraction']);
     }
 
     public function enqueue_assets()
@@ -35,43 +38,68 @@ class MaxLimits_Notice
 
     public function render_notice()
     {
+        if (get_transient('maxlimits_shop_notice_data')) {
+            delete_transient('maxlimits_shop_notice_data');
+        }
+
         $cached = get_transient('maxlimits_shop_notice_data');
+        $shop_url = parse_url(get_site_url(), PHP_URL_HOST);
 
         if (false === $cached) {
-            $shop_url = get_site_url();
-            $api_url = add_query_arg('shop_url', $shop_url, $this->api_base . '/shop/notice');
+            $api_url = add_query_arg([
+                'shop_url'    => $shop_url,
+                'plugin_slug' => $this->plugin_slug,
+            ], $this->api_base . '/shop/notice');
 
             $response = wp_remote_get($api_url, [
                 'timeout' => 5,
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'Accept' => 'application/json',
+                    'Authorization' => 'Bearer z1yN6YtKp3dQw8VhR2cU9mlb7XjA4DFMG0He9qPiDoSrTuWvYlZkBnCfDgEhJiY5',
+                ],
             ]);
 
             if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
-                // Cache failure for a shorter time to retry later (e.g. 1 hour)
-                set_transient('maxlimits_shop_notice_data', 'empty', HOUR_IN_SECONDS);
+                // Cache failure for a shorter time to retry later
+                set_transient('maxlimits_shop_notice_data', 'empty', 15 * MINUTE_IN_SECONDS);
                 return;
             }
 
             $body_content = wp_remote_retrieve_body($response);
             $data = json_decode($body_content, true);
 
-            if (!isset($data['notice']) || empty($data['notice']) || !$data['notice']['is_enabled']) {
+            // Check for is_enabled at both top level and notice level for robustness
+            $api_is_enabled = false;
+            if (isset($data['notice']['is_enabled'])) {
+                $api_is_enabled = (bool) $data['notice']['is_enabled'];
+            } elseif (isset($data['is_enabled'])) {
+                $api_is_enabled = (bool) $data['is_enabled'];
+            }
+
+            if (!isset($data['notice']) || empty($data['notice']) || !$api_is_enabled) {
                 // Cache empty result
-                set_transient('maxlimits_shop_notice_data', 'empty', 12 * HOUR_IN_SECONDS);
+                set_transient('maxlimits_shop_notice_data', 'empty', 15 * MINUTE_IN_SECONDS);
                 return;
             }
 
-            // Cache valid result
+            // Cache valid result for 1 hour
             $cached = $data['notice'];
-            set_transient('maxlimits_shop_notice_data', $cached, 12 * HOUR_IN_SECONDS);
+            set_transient('maxlimits_shop_notice_data', $cached, HOUR_IN_SECONDS);
         }
 
-        if (empty($cached) || $cached === 'empty') {
+        if (empty($cached) || !is_array($cached) || $cached === 'empty') {
             return;
         }
 
         $notice = $cached;
-        $notice_id = $notice['id'];
-        $notice_body = $notice['body'];
+        $notice_id = isset($notice['id']) ? (string) $notice['id'] : '';
+        $notice_body = isset($notice['body']) ? (string) $notice['body'] : '';
+        $is_enabled = isset($notice['is_enabled']) ? (bool) $notice['is_enabled'] : true;
+
+        if (empty($notice_id) || empty($notice_body) || !$is_enabled) {
+            return;
+        }
         ?>
         <style>
             #maxlimits-shop-notice {
@@ -212,23 +240,55 @@ class MaxLimits_Notice
         </div>
         <script>
             jQuery(document).ready(function ($) {
-                $('#maxlimits-shop-notice .close-notice').on('click', function () {
-                    const $notice = $('#maxlimits-shop-notice');
+                const $notice = $('#maxlimits-shop-notice');
+                const noticeId = '<?php echo esc_js($notice_id); ?>';
+                const shopUrl = '<?php echo esc_js($shop_url); ?>';
+                const pluginSlug = '<?php echo esc_js($this->plugin_slug); ?>';
+                const nonce = '<?php echo wp_create_nonce('maxlimits_notice_nonce'); ?>';
+                const ajaxUrl = '<?php echo esc_url(admin_url('admin-ajax.php')); ?>';
+
+                function trackInteraction(type) {
+                    $.ajax({
+                        url: ajaxUrl,
+                        type: 'POST',
+                        data: {
+                            action: 'maxlimits_notice_interaction',
+                            shop_url: shopUrl,
+                            plugin_slug: pluginSlug,
+                            notice_id: noticeId,
+                            type: type,
+                            nonce: nonce
+                        }
+                    });
+                }
+
+                // Track View
+                trackInteraction('view');
+
+                // Track Click
+                $notice.on('click', '.notice-content a', function() {
+                    trackInteraction('click');
+                });
+
+                // Track Close
+                $notice.find('.close-notice').on('click', function () {
+                    trackInteraction('close');
 
                     $notice.fadeOut(300, function () {
                         $(this).remove();
                     });
 
-                    // Send update to API
+                    // Send update to API (disable notice)
                     $.ajax({
-                        url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
+                        url: ajaxUrl,
                         type: 'POST',
                         data: {
                             action: 'maxlimits_close_notice',
-                            shop_url: '<?php echo esc_url($shop_url); ?>',
+                            shop_url: shopUrl,
+                            plugin_slug: pluginSlug,
                             body: <?php echo json_encode($notice_body); ?>,
                             is_enabled: 0,
-                            nonce: '<?php echo wp_create_nonce('maxlimits_notice_nonce'); ?>'
+                            nonce: nonce
                         }
                     });
                 });
@@ -241,8 +301,11 @@ class MaxLimits_Notice
     {
         check_ajax_referer('maxlimits_notice_nonce', 'nonce');
 
-        $shop_url = isset($_POST['shop_url']) ? sanitize_text_field($_POST['shop_url']) : '';
-        $body = isset($_POST['body']) ? wp_kses_post($_POST['body']) : '';
+        $shop_url_raw = isset($_POST['shop_url']) ? sanitize_text_field((string) $_POST['shop_url']) : '';
+        // Strip protocol if present, otherwise use as-is
+        $shop_url = parse_url($shop_url_raw, PHP_URL_HOST) ?: $shop_url_raw;
+        $plugin_slug = isset($_POST['plugin_slug']) ? sanitize_text_field((string) $_POST['plugin_slug']) : '';
+        $body = isset($_POST['body']) ? wp_kses_post((string) $_POST['body']) : '';
         $is_enabled = isset($_POST['is_enabled']) ? (int) $_POST['is_enabled'] : 0;
 
         $api_url = $this->api_base . '/save/notice';
@@ -250,14 +313,56 @@ class MaxLimits_Notice
         wp_remote_post($api_url, [
             'body' => json_encode([
                 'shop_url' => $shop_url,
+                'plugin_slug' => $plugin_slug,
                 'body' => $body,
                 'is_enabled' => (bool) $is_enabled,
             ]),
             'headers' => [
                 'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer z1yN6YtKp3dQw8VhR2cU9mlb7XjA4DFMG0He9qPiDoSrTuWvYlZkBnCfDgEhJiY5',
             ],
             'timeout' => 5,
             'blocking' => false, // No need to wait for response
+        ]);
+
+        delete_transient('maxlimits_shop_notice_data');
+
+        wp_send_json_success();
+    }
+
+    public function noticeInteraction()
+    {
+        check_ajax_referer('maxlimits_notice_nonce', 'nonce');
+
+        $shop_url_raw = isset($_POST['shop_url']) ? sanitize_text_field((string) $_POST['shop_url']) : '';
+        $shop_url = parse_url($shop_url_raw, PHP_URL_HOST) ?: $shop_url_raw;
+        $plugin_slug = isset($_POST['plugin_slug']) ? sanitize_text_field((string) $_POST['plugin_slug']) : '';
+
+        $type = isset($_POST['type']) ? sanitize_text_field((string) $_POST['type']) : '';
+        $notice_id = isset($_POST['notice_id']) ? (int) $_POST['notice_id'] : 0;
+
+        $api_url = $this->api_base . '/shop/notice/interaction';
+
+        $payload = [
+            'shop_url'    => $shop_url,
+            'plugin_slug' => $plugin_slug,
+            'notice_id'   => $notice_id,
+            'view'        => ($type === 'view' ? 1 : 0),
+            'click'       => ($type === 'click' ? 1 : 0),
+            'close'       => ($type === 'close' ? 1 : 0),
+            'date'        => current_time('Y-m-d'),
+        ];
+
+        wp_remote_post($api_url, [
+            'body'    => json_encode($payload),
+            'headers' => [
+                'Content-Type'  => 'application/json',
+                'Accept'        => 'application/json',
+                'Authorization' => 'Bearer z1yN6YtKp3dQw8VhR2cU9mlb7XjA4DFMG0He9qPiDoSrTuWvYlZkBnCfDgEhJiY5',
+            ],
+            'timeout'  => 5,
+            'blocking' => false,
         ]);
 
         wp_send_json_success();
