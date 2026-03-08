@@ -24,6 +24,53 @@ class MaxLimits_Admin
         add_action('wp_ajax_maxlimits_tracking_consent', [$this, 'ajax_handle_tracking_consent']);
 
         add_action('wp_dashboard_setup', [$this, 'register_dashboard_widget']);
+        add_action('rest_api_init', [$this, 'register_rest_routes']);
+    }
+
+    /**
+     * Register REST API routes for Other Plugins proxy.
+     */
+    public function register_rest_routes()
+    {
+        register_rest_route('maxlimits/v1', '/other-plugins', [
+            'methods' => 'GET',
+            'callback' => [$this, 'get_other_plugins_proxy'],
+            'permission_callback' => function () {
+                return current_user_can('manage_options');
+            }
+        ]);
+    }
+
+    /**
+     * Proxy for DominoPress plugins list.
+     */
+    public function get_other_plugins_proxy()
+    {
+        $transient_key = 'maxlimits_other_plugins_cache';
+        $cached_data = get_transient($transient_key);
+
+        if (false !== $cached_data) {
+            return rest_ensure_response($cached_data);
+        }
+
+        $response = wp_remote_get('https://dominopress.com/api/wp-plugins', [
+            'timeout' => 15,
+            'sslverify' => false,
+        ]);
+
+        if (is_wp_error($response)) {
+            return new WP_Error('fetch_failed', 'Failed to fetch plugins from DominoPress', ['status' => 500]);
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        if (empty($data) || !isset($data['success'])) {
+            return new WP_Error('invalid_data', 'Invalid response from DominoPress API', ['status' => 500]);
+        }
+
+        set_transient($transient_key, $data, 12 * HOUR_IN_SECONDS);
+        return rest_ensure_response($data);
     }
 
     public function add_admin_menu()
@@ -35,6 +82,24 @@ class MaxLimits_Admin
             $this->menu_slug,
             [$this, 'render_page'],
             'dashicons-performance' // Icon
+        );
+
+        add_submenu_page(
+            $this->menu_slug,
+            __('Increase Limits', 'maxlimits-increase-maximum-limits'),
+            __('Increase Limits', 'maxlimits-increase-maximum-limits'),
+            'manage_options',
+            $this->menu_slug,
+            [$this, 'render_page']
+        );
+
+        add_submenu_page(
+            $this->menu_slug,
+            __('Other Plugins', 'maxlimits-increase-maximum-limits'),
+            __('Other Plugins', 'maxlimits-increase-maximum-limits'),
+            'manage_options',
+            'maxlimits-other-plugins',
+            [$this, 'render_other_plugins_page']
         );
     }
 
@@ -662,5 +727,294 @@ class MaxLimits_Admin
     {
         $insights = new MaxLimits_Insights();
         $insights->send_event($status);
+    }
+
+    /**
+     * Render the Other Plugins page.
+     */
+    public function render_other_plugins_page()
+    {
+        $nonce = wp_create_nonce('wp_rest');
+        $api_url = esc_url(rest_url('maxlimits/v1/other-plugins'));
+        ?>
+        <div class="wrap" id="maxlimits-other-plugins-root" style="margin-left: -20px; padding: 20px;">
+            <style>
+                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+                .ml-plugin-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+                    gap: 24px;
+                }
+
+                .ml-plugin-card {
+                    background: #ffffff;
+                    border: 1px solid rgba(0, 0, 0, 0.08);
+                    border-radius: 14px;
+                    overflow: hidden;
+                    display: flex;
+                    flex-direction: column;
+                    transition: transform 0.2s, box-shadow 0.2s;
+                    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+                }
+
+                .ml-plugin-card:hover {
+                    transform: translateY(-4px);
+                    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+                }
+
+                .ml-plugin-img {
+                    width: 100%;
+                    height: 160px;
+                    object-fit: cover;
+                    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+                }
+
+                .ml-plugin-body {
+                    padding: 22px;
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                .ml-plugin-title {
+                    margin: 0 0 8px 0;
+                    font-size: 19px;
+                    font-weight: 800;
+                    color: #1e293b;
+                    letter-spacing: -0.01em;
+                }
+
+                .ml-plugin-desc {
+                    margin: 0 0 24px 0;
+                    font-size: 14px;
+                    color: #64748b;
+                    line-height: 1.6;
+                    flex: 1;
+                }
+
+                .ml-plugin-actions {
+                    display: flex;
+                    gap: 12px;
+                    margin-top: auto;
+                }
+
+                .ml-btn-primary {
+                    flex: 1;
+                    display: inline-flex;
+                    justify-content: center;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 12px 16px;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    background: #7c3aed;
+                    /* MaxLimits accent color */
+                    color: #fff !important;
+                    text-decoration: none !important;
+                    transition: all 0.15s;
+                    border: none;
+                }
+
+                .ml-btn-primary:hover {
+                    background: #6d28d9;
+                    color: #fff !important;
+                }
+
+                .ml-btn-secondary {
+                    flex: 1;
+                    display: inline-flex;
+                    justify-content: center;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 12px 16px;
+                    border-radius: 8px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    background: #fff;
+                    color: #1e293b !important;
+                    border: 1px solid rgba(0, 0, 0, 0.08);
+                    text-decoration: none !important;
+                    transition: all 0.15s;
+                }
+
+                .ml-btn-secondary:hover {
+                    background: #f8fafc;
+                    color: #1e293b !important;
+                }
+
+                /* Skeleton Loader */
+                @keyframes loadingSkeleton {
+                    100% {
+                        transform: translateX(100%);
+                    }
+                }
+
+                .ml-skeleton-card {
+                    background: #ffffff;
+                    border: 1px solid rgba(0, 0, 0, 0.08);
+                    border-radius: 14px;
+                    overflow: hidden;
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                .ml-skeleton-pulse {
+                    background-color: #e2e8f0;
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .ml-skeleton-pulse::after {
+                    content: "";
+                    display: block;
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    transform: translateX(-100%);
+                    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+                    animation: loadingSkeleton 1.5s infinite;
+                }
+
+                .ml-skeleton-img {
+                    width: 100%;
+                    height: 160px;
+                    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+                }
+
+                .ml-skeleton-body {
+                    padding: 22px;
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                .ml-skeleton-title {
+                    height: 24px;
+                    width: 60%;
+                    margin-bottom: 12px;
+                    border-radius: 4px;
+                }
+
+                .ml-skeleton-desc {
+                    height: 16px;
+                    margin-bottom: 8px;
+                    border-radius: 4px;
+                }
+
+                .ml-skeleton-action {
+                    height: 40px;
+                    margin-top: auto;
+                    border-radius: 8px;
+                }
+
+                #wpfooter {
+                    display: none;
+                }
+
+                @media (max-width: 640px) {
+                    .ml-plugin-actions {
+                        flex-direction: column;
+                    }
+
+                    .ml-btn-primary,
+                    .ml-btn-secondary {
+                        width: 100%;
+                    }
+                }
+            </style>
+
+            <div style="max-width: 1200px; margin: 0 auto; padding: 40px 20px; font-family: 'Inter', system-ui, sans-serif;">
+                <div style="margin-bottom: 60px; text-align: center;">
+                    <h1
+                        style="margin: 0 0 16px 0; font-size: 40px; font-weight: 800; color: #1e293b; letter-spacing: -0.03em; line-height: 1.1;">
+                        More from DominoPress</h1>
+                    <p
+                        style="margin: 0; font-size: 18px; color: #64748b; max-width: 650px; margin-inline: auto; line-height: 1.6; font-weight: 500;">
+                        Supercharge your WooCommerce store with our suite of premium tools. Designed for maximum revenue,
+                        efficiency, and customer satisfaction.
+                    </p>
+                </div>
+
+                <div id="ml-plugin-grid" class="ml-plugin-grid">
+                    <?php for ($i = 0; $i < 6; $i++): ?>
+                        <div class="ml-skeleton-card">
+                            <div class="ml-skeleton-pulse ml-skeleton-img"></div>
+                            <div class="ml-skeleton-body">
+                                <div class="ml-skeleton-pulse ml-skeleton-title"></div>
+                                <div class="ml-skeleton-pulse ml-skeleton-desc" style="width: 100%"></div>
+                                <div class="ml-skeleton-pulse ml-skeleton-desc" style="width: 85%"></div>
+                                <div class="ml-skeleton-pulse ml-skeleton-desc" style="width: 40%; margin-bottom: 32px;"></div>
+                                <div style="display: flex; gap: 12px; margin-top: auto;">
+                                    <div class="ml-skeleton-pulse ml-skeleton-action" style="flex: 1"></div>
+                                    <div class="ml-skeleton-pulse ml-skeleton-action" style="flex: 1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const grid = document.getElementById('ml-plugin-grid');
+                    const apiUrl = '<?php echo $api_url; ?>';
+                    const nonce = '<?php echo $nonce; ?>';
+
+                    fetch(apiUrl, {
+                        headers: {
+                            'X-WP-Nonce': nonce
+                        }
+                    })
+                        .then(res => {
+                            console.log('MaxLimits API Response Status:', res.status);
+                            return res.json();
+                        })
+                        .then(res => {
+                            console.log('MaxLimits API Response Data:', res);
+                            if (res.success && res.data) {
+                                renderPlugins(res.data);
+                            } else {
+                                console.error('MaxLimits API Error:', res);
+                                grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 40px; color: #ef4444; background: #fee2e2; border-radius: 12px; font-weight: 600;">Failed to load plugins. Please check console for details.</p>';
+                            }
+                        })
+                        .catch(err => {
+                            console.error('MaxLimits API Fetch Error:', err);
+                            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 40px; color: #ef4444; background: #fee2e2; border-radius: 12px; font-weight: 600;">Network error occurred while fetching plugins. Check console.</p>';
+                        });
+
+                    function renderPlugins(plugins) {
+                        grid.innerHTML = plugins.map(plugin => `
+                        <div class="ml-plugin-card anim-fade-in">
+                            <img src="${plugin.image}" alt="${plugin.title}" class="ml-plugin-img">
+                            <div class="ml-plugin-body">
+                                <h2 class="ml-plugin-title">${plugin.title}</h2>
+                                <p class="ml-plugin-desc">${plugin.description}</p>
+                                <div class="ml-plugin-actions">
+                                    ${plugin.button1 ? `
+                                        <a href="${plugin.button1.url}" target="_blank" rel="noopener noreferrer" class="ml-btn-primary">
+                                            ${plugin.button1.text} <span class="dashicons dashicons-external" style="font-size: 16px; width: 16px; height: 16px;"></span>
+                                        </a>
+                                    ` : ''}
+                                    ${plugin.button2 ? `
+                                        <a href="${plugin.button2.url}" target="_blank" rel="noopener noreferrer" class="ml-btn-secondary">
+                                            ${plugin.button2.text} <span class="dashicons dashicons-download" style="font-size: 16px; width: 16px; height: 16px;"></span>
+                                        </a>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    }
+                });
+            </script>
+        </div>
+        <?php
     }
 }
