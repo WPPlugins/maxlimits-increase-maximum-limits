@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -16,7 +16,24 @@ Fix common limit errors.
 
 Struggling with errors like "upload_max_filesize exceeded" or hitting PHP memory limits?
 **MaxLimits** provides a simple, user-friendly interface to increase common WordPress and PHP resource limits without needing to edit server files like `php.ini` or `.htaccess`.
-Take control of crucial PHP settings directly from your WordPress admin area.
+
+**MaxLimits Free vs PRO**
+
+MaxLimits is now a freemium plugin. While the core features remain 100% free, we have introduced a PRO version for power users and mission-critical sites.
+
+**FREE Version Features:**
+*   **Increase Limits:** Adjust upload size, memory limit, execution time, and more.
+*   **Standard Optimizer:** 1-Click setup for standard WordPress sites.
+*   **Live Server Status:** Monitor your server's actual limits in real-time.
+*   **Manual Code Generator:** Get `.htaccess` and `.user.ini` snippets for manual patching.
+*   **Direct File Writing:** Automate limit increases via `.htaccess` or `wp-config.php`.
+
+**PRO Version Features:**
+*   **Emergency Recovery Mode:** A standalone "Rescue Link" to fix your site in seconds even if WordPress crashes. 
+*   **Advanced 1-Click Optimizers:** Instant setup for WooCommerce, Elementor, Divi, and "Maximum Power" modes.
+*   **Custom Limit Values:** Set any specific value you want for your resource limits.
+*   **Export/Import Settings**: Move your high-performance configurations between sites.
+*   **Priority Support**: Get direct help from the developers at DominoPress.
 
 MaxLimits allows you to adjust:
 
@@ -29,6 +46,8 @@ MaxLimits allows you to adjust:
 
 **Why Choose MaxLimits?**
 
+* **Ultra-Premium UI**: Beautiful, modern dashboard with animated shimmer logo and smooth transitions.
+* **Emergency Recovery Mode**: Your site's "Panic Button" for when things go wrong and you're locked out.
 * **Two-in-One Solution:** Attempts to set limits at runtime (via `ini_set()`) and provides an optional, automated `.htaccess` file-writing method for restrictive hosts.
 * **Automated .htaccess Writing (Opt-in):** If `ini_set()` is blocked, you can enable a feature to write rules directly to your `.htaccess` file, just like a caching plugin.
 * **Flexible Value Selection:** Choose recommended values from dropdowns or enter a specific custom value.
@@ -108,6 +127,12 @@ This data serves a single purpose: **Optimization & Improvement.**
 This helps us prioritize which features to build next and which old PHP/WP versions we need to support.
 You can skip this at any time.
 
+= What is Emergency Recovery Mode? =
+
+If your site crashes due to a "Memory Exhausted" error or a timeout from a heavy plugin update, you often can't reach the WordPress dashboard to fix it. 
+
+**Emergency Recovery Mode** creates a standalone PHP file on your server (e.g., `maxlimits-recovery-xxxx.php`). You save this URL and your PIN somewhere safe. If your site ever goes down, you visit that link directly, enter your PIN, and click "1-Click Fix". It will instantly patch your server's limits to get your site back online without needing to touch FTP or contact tech support.
+
 = Is this plugin safe? =
 
 Yes.
@@ -117,8 +142,18 @@ The optional "Direct .htaccess Writing" feature is **off by default** and only u
 
 == Changelog ==
 
-= 1.4.1 =
-* **Feature:** Renamed navigation submenus to "Increase Limits" and "Other Plugins" for better clarity.
+= 1.5.0 =
+* **Feature:** Launched **Freemium Model**.
+* **Limit:** 1-Click Optimizers (WooCommerce, Elementor, Maximum) are now PRO features.
+* **Limit:** Emergency Recovery is now a PRO feature.
+* **Limit:** Custom limit inputs are now a PRO feature.
+* **UI:** Updated branding to "Free" and added PRO upsell modals.
+* **Feature:** Added **Emergency Recovery Mode** (PRO) - A secure backdoor to fix your site when wp-admin is unreachable.
+* **Update:** Major aesthetic overhaul and performance optimizations.
+* **UI:** Major aesthetic overhaul with animated "Shimmer" branding and ultra-premium layout.
+* **Security:** Implemented 6-digit Bcrypt PIN protection for the recovery script.
+* **Feature:** Changed plugin sub menu name to "Increase Limits".
+* **Update:** Version bump to 1.5.0.
 
 = 1.4.0 =
 * **Feature:** Enhanced Live Server Status UI with a modern grid layout.

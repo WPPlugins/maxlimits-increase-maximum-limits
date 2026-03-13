@@ -23,7 +23,7 @@ if (get_option('maxlimits_insights_consent') === 'yes') {
         'site_url' => (string) get_site_url(),
         'date' => (string) current_time('mysql'),
         'plugin_slug' => 'maxlimits',
-        'plugin_version' => defined('MAXLIMITS_VERSION') ? MAXLIMITS_VERSION : '1.4.1',
+        'plugin_version' => defined('MAXLIMITS_VERSION') ? MAXLIMITS_VERSION : '1.5.0',
         'event_type' => 'delete',
         'wp_version' => (string) $wp_version,
         'country' => (string) get_option('woocommerce_default_country', ''),

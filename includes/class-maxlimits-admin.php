@@ -33,7 +33,7 @@ class MaxLimits_Admin
     public function register_rest_routes()
     {
         register_rest_route('maxlimits/v1', '/other-plugins', [
-            'methods' => 'GET',
+            'methods'  => 'GET',
             'callback' => [$this, 'get_other_plugins_proxy'],
             'permission_callback' => function () {
                 return current_user_can('manage_options');
@@ -47,14 +47,14 @@ class MaxLimits_Admin
     public function get_other_plugins_proxy()
     {
         $transient_key = 'maxlimits_other_plugins_cache';
-        $cached_data = get_transient($transient_key);
+        $cached_data   = get_transient($transient_key);
 
         if (false !== $cached_data) {
             return rest_ensure_response($cached_data);
         }
 
         $response = wp_remote_get('https://dominopress.com/api/wp-plugins', [
-            'timeout' => 15,
+            'timeout'   => 15,
             'sslverify' => false,
         ]);
 
@@ -95,6 +95,15 @@ class MaxLimits_Admin
 
         add_submenu_page(
             $this->menu_slug,
+            __('Emergency Recovery', 'maxlimits-increase-maximum-limits'),
+            __('Emergency Recovery', 'maxlimits-increase-maximum-limits'),
+            'manage_options',
+            'maxlimits-recovery',
+            [$this, 'render_recovery_upsell_page']
+        );
+
+        add_submenu_page(
+            $this->menu_slug,
             __('Other Plugins', 'maxlimits-increase-maximum-limits'),
             __('Other Plugins', 'maxlimits-increase-maximum-limits'),
             'manage_options',
@@ -105,23 +114,129 @@ class MaxLimits_Admin
 
     public function enqueue_assets($hook)
     {
-        // Enqueue deactivation script on plugins page
-        if ($hook === 'plugins.php') {
-            wp_enqueue_script('maxlimits-deactivation', plugins_url('../assets/js/admin-deactivation.js', __FILE__), ['jquery'], MAXLIMITS_VERSION, true);
-        }
-
-        if ($hook !== 'toplevel_page_' . $this->menu_slug) {
+        $screen = get_current_screen();
+        if (!$screen || strpos($screen->id, 'maxlimits') === false) {
+            if ($hook === 'plugins.php') {
+                wp_enqueue_script('maxlimits-deactivation', plugins_url('../assets/js/admin-deactivation.js', __FILE__), ['jquery'], MAXLIMITS_VERSION, true);
+            }
             return;
         }
 
         wp_enqueue_style('maxlimits-admin', plugins_url('../assets/css/admin.css', __FILE__), [], MAXLIMITS_VERSION);
         wp_enqueue_script('maxlimits-admin', plugins_url('../assets/js/admin.js', __FILE__), ['jquery'], MAXLIMITS_VERSION, true);
 
+        // Localize params for ALL our pages
         wp_localize_script('maxlimits-admin', 'maxlimitsParams', [
             'ajaxurl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('maxlimits-nonce')
+            'nonce'   => wp_create_nonce('maxlimits-nonce')
         ]);
     }
+
+
+    /**
+     * Renders the unified premium header for all plugin pages.
+     */
+    private function render_common_header()
+    {
+        ?>
+        <div class="maxlimits-header" style="padding-bottom: 25px; margin-bottom: 2.5rem; border-bottom: 1px solid rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center;">
+            <div class="maxlimits-brand" style="display: flex; align-items: center; gap: 18px;">
+                <!-- Modern Premium Logo Icon -->
+                <div class="maxlimits-logo-modern" style="
+                    position: relative;
+                    width: 48px; 
+                    height: 48px; 
+                    background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); 
+                    border-radius: 14px; 
+                    display: flex; 
+                    align-items: center; 
+                    justify-content: center; 
+                    color: #fff; 
+                    font-weight: 900; 
+                    font-size: 26px; 
+                    box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+                    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                    flex-shrink: 0;
+                    overflow: hidden;
+                ">
+                    M
+                    <div class="maxlimits-shimmer-effect"></div>
+                </div>
+
+                
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="
+                            font-size: 26px; 
+                            font-weight: 900; 
+                            color: #0f172a; 
+                            letter-spacing: -0.04em; 
+                            line-height: 1;
+                            background: linear-gradient(90deg, #1e293b, #475569);
+                            -webkit-background-clip: text;
+                            -webkit-text-fill-color: transparent;
+                        ">MaxLimits</span>
+                        <span style="
+                            font-size: 11px; 
+                            font-weight: 800; 
+                            background: #f1f5f9; 
+                            color: #64748b; 
+                            padding: 2px 10px; 
+                            border-radius: 100px; 
+                            text-transform: uppercase; 
+                            letter-spacing: 0.1em;
+                            border: 1px solid rgba(0,0,0,0.1);
+                        ">Free</span>
+                    </div>
+                    <a href="https://dominopress.com" target="_blank" style="font-size: 13px; color: #94a3b8; text-decoration: none; font-weight: 600; letter-spacing: 0.01em; display: flex; align-items: center; gap: 4px;">
+                        <?php _e('by', 'maxlimits-increase-maximum-limits'); ?> 
+                        <span style="color: #64748b; font-weight: 700;">DominoPress</span>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="maxlimits-header-actions" style="display: flex; gap: 12px; align-items: center;">
+                <a href="https://dominopress.com/plugin/maxlimits" target="_blank" class="btn-upgrade-pro" style="
+                    height: 42px; 
+                    padding: 0 20px; 
+                    display: inline-flex; 
+                    align-items: center; 
+                    gap: 8px; 
+                    border-radius: 10px; 
+                    font-weight: 700; 
+                    font-size: 13px; 
+                    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); 
+                    color: #fff; 
+                    text-decoration: none;
+                    transition: all 0.2s;
+                    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+                ">
+                    <span class="dashicons dashicons-star-filled" style="font-size: 16px; width: 16px; height: 16px;"></span>
+                    <?php _e('Upgrade to PRO', 'maxlimits-increase-maximum-limits'); ?> 
+                </a>
+                <a href="https://dominopress.com/plugins" target="_blank" class="button button-secondary" style="
+                    height: 42px; 
+                    padding: 0 20px; 
+                    display: inline-flex; 
+                    align-items: center; 
+                    gap: 8px; 
+                    border-radius: 10px; 
+                    font-weight: 700; 
+                    font-size: 13px; 
+                    background: #fff; 
+                    color: #475569; 
+                    border: 1px solid rgba(0,0,0,0.1);
+                    transition: all 0.2s;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+                ">
+                    <?php _e('Our Other Plugins', 'maxlimits-increase-maximum-limits'); ?> 
+                    <span class="dashicons dashicons-external" style="font-size: 16px; width: 16px; height: 16px; margin-top: 2px;"></span>
+                </a>
+            </div>
+        </div>
+        <?php
+    }
+
 
     public function render_page()
     {
@@ -133,23 +248,7 @@ class MaxLimits_Admin
         $snippets = $this->core->get_ini_code_snippets($limits);
         ?>
         <div class="wrap maxlimits-wrap">
-
-            <div class="maxlimits-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <div class="maxlimits-brand" style="display: flex; align-items: center;">
-                    <div class="maxlimits-logo-icon">M</div>
-                    <h1 style="margin: 0; line-height: 1;"><?php _e('MaxLimits', 'maxlimits-increase-maximum-limits'); ?></h1>
-                    <a href="https://dominopress.com" target="_blank" class="author-link"
-                        style="margin-left: 12px; font-size: 13px; font-weight: 500; color: #64748b; text-decoration: none; align-self: flex-end; padding-bottom: 2px;"><?php _e('by DominoPress', 'maxlimits-increase-maximum-limits'); ?></a>
-                </div>
-                <div class="maxlimits-actions">
-                    <a href="https://dominopress.com/plugins" target="_blank" class="button button-secondary"
-                        style="font-weight: 600;">
-                        <?php _e('Our Other Plugins', 'maxlimits-increase-maximum-limits'); ?> <span
-                            class="dashicons dashicons-external"
-                            style="font-size: 14px; line-height: 1.5; text-decoration: none;"></span>
-                    </a>
-                </div>
-            </div>
+            <?php $this->render_common_header(); ?>
 
             <div class="maxlimits-container">
 
@@ -157,6 +256,32 @@ class MaxLimits_Admin
                 <div class="maxlimits-main">
 
                     <form id="maxlimits-main-form">
+
+                        <!-- 1-Click Optimizers Card -->
+                        <div class="maxlimits-card maxlimits-optimizers-card" style="border-top: 4px solid #10b981;">
+                            <div class="maxlimits-card-header">
+                                <h2><span class="dashicons dashicons-superhero" style="color: #10b981; margin-right: 8px;"></span><?php _e('1-Click Optimizers', 'maxlimits-increase-maximum-limits'); ?></h2>
+                            </div>
+                            <div class="maxlimits-card-body">
+                                <p class="description" style="margin-top: 0; margin-bottom: 15px;">
+                                    <?php _e('Instantly apply the most recommended limits for your specific setup. Click a button below to auto-fill the best values.', 'maxlimits-increase-maximum-limits'); ?>
+                                </p>
+                                <div class="maxlimits-preset-buttons" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                    <button type="button" class="button preset-btn" data-preset="standard" style="display: flex; align-items: center; gap: 5px;">
+                                        <span class="dashicons dashicons-wordpress"></span> <?php _e('Standard Site', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                    <button type="button" class="button preset-btn" data-preset="woocommerce" data-pro="true" style="display: flex; align-items: center; gap: 5px; color: #7b2cb8; border-color: #7b2cb8;">
+                                        <span class="dashicons dashicons-cart"></span> <?php _e('WooCommerce (PRO)', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                    <button type="button" class="button preset-btn" data-preset="pagebuilder" data-pro="true" style="display: flex; align-items: center; gap: 5px; color: #d94f4f; border-color: #d94f4f;">
+                                        <span class="dashicons dashicons-grid-view"></span> <?php _e('Elementor / Divi (PRO)', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                    <button type="button" class="button preset-btn" data-preset="maximum" data-pro="true" style="display: flex; align-items: center; gap: 5px; color: #b91c1c; border-color: #b91c1c;">
+                                        <span class="dashicons dashicons-warning"></span> <?php _e('Maximum Power (PRO)', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
                         <!-- Limits Card -->
                         <div class="maxlimits-card">
@@ -185,16 +310,29 @@ class MaxLimits_Admin
                         <div class="maxlimits-card">
                             <div class="maxlimits-card-header">
                                 <h2><?php _e('Advanced Configuration', 'maxlimits-increase-maximum-limits'); ?></h2>
-                                <label class="toggle-switch">
-                                    <input type="checkbox" name="write_to_htaccess" value="1" <?php checked($advanced['write_to_htaccess'] ?? 0, 1); ?>>
-                                    <span class="slider"></span>
-                                </label>
                             </div>
                             <div class="maxlimits-card-body">
-                                <p class="description" style="margin-top:0;">
-                                    <strong><?php _e('Direct .htaccess Writing', 'maxlimits-increase-maximum-limits'); ?></strong><br>
-                                    <?php _e('If enabled, MaxLimits will write rules directly to your .htaccess file. Use this if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?>
-                                </p>
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                                    <div>
+                                        <strong><?php _e('Direct .htaccess Writing', 'maxlimits-increase-maximum-limits'); ?></strong>
+                                        <p class="description" style="margin-top: 5px;"><?php _e('Write rules directly to your .htaccess file. Use this if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?></p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" name="write_to_htaccess" value="1" <?php checked($advanced['write_to_htaccess'] ?? 0, 1); ?>>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-top: 1px solid #e2e8f0; padding-top: 20px;">
+                                    <div>
+                                        <strong><?php _e('Direct wp-config.php Injection', 'maxlimits-increase-maximum-limits'); ?></strong>
+                                        <p class="description" style="margin-top: 5px;"><?php _e('Inject memory limits directly into your wp-config.php file. This is the most reliable method for memory limits.', 'maxlimits-increase-maximum-limits'); ?></p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" name="write_to_wpconfig" value="1" <?php checked($advanced['write_to_wpconfig'] ?? 0, 1); ?>>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
                             </div>
                         </div>
 
@@ -237,6 +375,23 @@ class MaxLimits_Admin
                 <!-- Sidebar -->
                 <div class="maxlimits-sidebar">
 
+                    <!-- Rating Widget -->
+                    <div class="maxlimits-card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe);">
+                        <div class="maxlimits-card-body" style="text-align: center;">
+                            <h3 style="margin-top:0; color: #0284c7;">
+                                <?php _e('Love MaxLimits?', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                            <p style="font-size: 13px; color: #334155; margin-bottom: 1rem;">
+                                <?php _e('Please rate us 5 stars on WordPress.org to help us grow!', 'maxlimits-increase-maximum-limits'); ?>
+                            </p>
+                            <a href="https://wordpress.org/support/plugin/maxlimits-increase-maximum-limits/reviews/#new-post"
+                                target="_blank" class="btn-secondary"
+                                style="width:100%; display:block; text-align:center; box-sizing: border-box;">
+                                <?php _e('Rate Plugin ★★★★★', 'maxlimits-increase-maximum-limits'); ?>
+                            </a>
+                        </div>
+                    </div>
+
                     <!-- Server Values Widget -->
                     <div class="maxlimits-card sidebar-status-card">
                         <div class="maxlimits-card-header">
@@ -255,8 +410,8 @@ class MaxLimits_Admin
                                     <span class="dashicons dashicons-info"></span>
                                 </div>
                                 <div class="hint-content">
-                                    <strong><?php _e('Values not increasing?', 'maxlimits-increase-maximum-limits'); ?></strong>
-                                    <p><?php _e('Enable "Advanced Configuration" if the default method doesn\'t work.', 'maxlimits-increase-maximum-limits'); ?>
+                                    <strong><?php _e('Values not updating?', 'maxlimits-increase-maximum-limits'); ?></strong>
+                                    <p><?php _e('Some hosting providers restrict these changes. Enable "Advanced Configuration" for more powerful writing methods.', 'maxlimits-increase-maximum-limits'); ?>
                                     </p>
                                 </div>
                             </div>
@@ -328,27 +483,14 @@ class MaxLimits_Admin
                         </div>
                     </div>
 
-                    <!-- Rating Widget -->
-                    <div class="maxlimits-card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe);">
-                        <div class="maxlimits-card-body" style="text-align: center;">
-                            <h3 style="margin-top:0; color: #0284c7;">
-                                <?php _e('Love MaxLimits?', 'maxlimits-increase-maximum-limits'); ?>
-                            </h3>
-                            <p style="font-size: 13px; color: #334155; margin-bottom: 1rem;">
-                                <?php _e('Please rate us 5 stars on WordPress.org to help us grow!', 'maxlimits-increase-maximum-limits'); ?>
-                            </p>
-                            <a href="https://wordpress.org/support/plugin/maxlimits-increase-maximum-limits/reviews/#new-post"
-                                target="_blank" class="btn-secondary"
-                                style="width:100%; display:block; text-align:center; box-sizing: border-box;">
-                                <?php _e('Rate Plugin ★★★★★', 'maxlimits-increase-maximum-limits'); ?>
-                            </a>
-                        </div>
-                    </div>
 
                 </div>
 
             </div>
         </div>
+
+            });
+        </script>
         <?php
     }
 
@@ -371,8 +513,8 @@ class MaxLimits_Admin
                             <?php echo esc_html($val); ?>
                         </option>
                     <?php endforeach; ?>
-                    <option value="custom" <?php selected($select_val, 'custom'); ?>>
-                        <?php _e('Custom', 'maxlimits-increase-maximum-limits'); ?>
+                    <option value="custom" <?php selected($select_val, 'custom'); ?> data-pro="true">
+                        <?php _e('Custom (PRO)', 'maxlimits-increase-maximum-limits'); ?>
                     </option>
                 </select>
 
@@ -420,21 +562,45 @@ class MaxLimits_Admin
 
         // 2. Sanitize & Save Advanced
         $write_htaccess = isset($_POST['write_to_htaccess']) ? 1 : 0;
-        $advanced = ['write_to_htaccess' => $write_htaccess];
+        $write_wpconfig = isset($_POST['write_to_wpconfig']) ? 1 : 0;
+        $advanced = [
+            'write_to_htaccess' => $write_htaccess,
+            'write_to_wpconfig' => $write_wpconfig
+        ];
         update_option($this->core->advanced_option_name, $advanced);
 
-        // 3. Handle .htaccess writing if enabled
+        $warnings = [];
+
+        // 3. Handle .htaccess writing
         if ($write_htaccess) {
-            $this->update_htaccess($clean_limits);
+            if (!$this->update_htaccess($clean_limits)) {
+                $warnings[] = __('Could not write to .htaccess. Please check file permissions.', 'maxlimits-increase-maximum-limits');
+            }
         } else {
-            // If disabled, we should remove our rules if they exist
             $this->remove_htaccess_rules();
+        }
+
+        // 4. Handle wp-config.php injection
+        if ($write_wpconfig) {
+            if (!$this->update_wpconfig($clean_limits)) {
+                $warnings[] = __('Could not write to wp-config.php. Please check file permissions.', 'maxlimits-increase-maximum-limits');
+            }
+        } else {
+            $this->remove_wpconfig_rules();
         }
 
         // Flush general cache
         wp_cache_flush();
 
-        wp_send_json_success(['message' => 'Settings saved successfully.']);
+        $message = __('Settings saved successfully.', 'maxlimits-increase-maximum-limits');
+        if (!empty($warnings)) {
+            wp_send_json_success([
+                'message' => $message,
+                'warnings' => $warnings
+            ]);
+        } else {
+            wp_send_json_success(['message' => $message]);
+        }
     }
 
     /**
@@ -516,8 +682,13 @@ class MaxLimits_Admin
     private function update_htaccess($limits)
     {
         $htaccess_file = get_home_path() . '.htaccess';
-        if (!is_writable($htaccess_file))
-            return;
+        if (!file_exists($htaccess_file)) {
+            @touch($htaccess_file);
+        }
+        
+        if (!is_writable($htaccess_file)) {
+            return false;
+        }
 
         if (!function_exists('insert_with_markers')) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -548,7 +719,7 @@ class MaxLimits_Admin
             }
         }
 
-        insert_with_markers($htaccess_file, 'MaxLimits', $lines);
+        return insert_with_markers($htaccess_file, 'MaxLimits', $lines);
     }
 
     private function remove_htaccess_rules()
@@ -562,6 +733,50 @@ class MaxLimits_Admin
         }
 
         insert_with_markers($htaccess_file, 'MaxLimits', []);
+    }
+
+    private function update_wpconfig($limits)
+    {
+        $config_file = ABSPATH . 'wp-config.php';
+        if (!is_writable($config_file)) {
+            return false;
+        }
+
+        $content = file_get_contents($config_file);
+        $this->remove_wpconfig_rules(); // Clean up existing first
+        $content = file_get_contents($config_file);
+
+        $mem_limit = !empty($limits['memory_limit']) ? $limits['memory_limit'] . 'M' : '';
+        if (!$mem_limit) return;
+
+        $new_lines = "\n/* MaxLimits START */\n";
+        $new_lines .= "define( 'WP_MEMORY_LIMIT', '{$mem_limit}' );\n";
+        $new_lines .= "define( 'WP_MAX_MEMORY_LIMIT', '{$mem_limit}' );\n";
+        $new_lines .= "/* MaxLimits END */\n";
+
+        // Insert before the "Stop editing" line
+        $stop_editing = "/* That's all, stop editing! Happy publishing. */";
+        if (strpos($content, $stop_editing) !== false) {
+            $content = str_replace($stop_editing, $new_lines . $stop_editing, $content);
+        } else {
+            // Fallback: search for something similar or just append before the end
+            $content .= $new_lines;
+        }
+
+        return (bool) file_put_contents($config_file, $content);
+    }
+
+    private function remove_wpconfig_rules()
+    {
+        $config_file = ABSPATH . 'wp-config.php';
+        if (!is_writable($config_file))
+            return;
+
+        $content = file_get_contents($config_file);
+        $pattern = "/\n\/\* MaxLimits START \*\/.*?\/\* MaxLimits END \*\/\n/s";
+        $content = preg_replace($pattern, "", $content);
+
+        file_put_contents($config_file, $content);
     }
 
     public function register_dashboard_widget()
@@ -730,214 +945,303 @@ class MaxLimits_Admin
     }
 
     /**
+     * Renders a persuasive upsell page for the Emergency Recovery feature.
+     */
+    public function render_recovery_upsell_page()
+    {
+    ?>
+        <div class="wrap maxlimits-wrap">
+            <?php $this->render_common_header(); ?>
+
+            <div class="maxlimits-container" style="max-width: 800px; margin: 0 auto; display: block;">
+                <div class="maxlimits-card" style="border-top: 4px solid #7c3aed; padding: 40px; text-align: center;">
+                    <div style="background: #f5f3ff; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+                        <span class="dashicons dashicons-shield-alt" style="font-size: 40px; width: 40px; height: 40px; color: #7c3aed;"></span>
+                    </div>
+
+                    <h1 style="font-size: 32px; font-weight: 800; color: #1e293b; margin-bottom: 16px;">
+                        <?php _e('Emergency Recovery is a PRO Feature', 'maxlimits-increase-maximum-limits'); ?>
+                    </h1>
+
+                    <p style="font-size: 18px; color: #64748b; line-height: 1.6; margin-bottom: 32px; max-width: 600px; margin-left: auto; margin-right: auto;">
+                        <?php _e('What happens if your site crashes due to low memory or PHP timeouts? Without access to wp-admin, you cannot fix it. Emergency Recovery gives you a secret "Rescue Link" to fix your site in seconds.', 'maxlimits-increase-maximum-limits'); ?>
+                    </p>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; text-align: left; margin-bottom: 40px; background: #fafafa; padding: 30px; border-radius: 12px; border: 1px solid #eee;">
+                        <div>
+                            <h3 style="margin-top:0; display:flex; align-items:center; gap:8px;">
+                                <span class="dashicons dashicons-yes" style="color:#10b981;"></span>
+                                <?php _e('Works Outside WP-Admin', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                            <p style="font-size:13px; color:#64748b;"><?php _e('Access your site recovery panel even if the entire site is down with a Critical Error.', 'maxlimits-increase-maximum-limits'); ?></p>
+                        </div>
+                        <div>
+                            <h3 style="margin-top:0; display:flex; align-items:center; gap:8px;">
+                                <span class="dashicons dashicons-yes" style="color:#10b981;"></span>
+                                <?php _e('1-Click Auto Fix', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                            <p style="font-size:13px; color:#64748b;"><?php _e('Instantly boost limits to "Maximum Power" to bypass memory and time crashing issues.', 'maxlimits-increase-maximum-limits'); ?></p>
+                        </div>
+                        <div>
+                            <h3 style="margin-top:0; display:flex; align-items:center; gap:8px;">
+                                <span class="dashicons dashicons-yes" style="color:#10b981;"></span>
+                                <?php _e('PIN Protected', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                            <p style="font-size:13px; color:#64748b;"><?php _e('Your recovery link is secured with a private PIN that only you know.', 'maxlimits-increase-maximum-limits'); ?></p>
+                        </div>
+                        <div>
+                            <h3 style="margin-top:0; display:flex; align-items:center; gap:8px;">
+                                <span class="dashicons dashicons-yes" style="color:#10b981;"></span>
+                                <?php _e('Zero Configuration', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                            <p style="font-size:13px; color:#64748b;"><?php _e('No manual coding needed. Just generate your link and keep it safe.', 'maxlimits-increase-maximum-limits'); ?></p>
+                        </div>
+                    </div>
+
+                    <a href="https://dominopress.com/plugin/maxlimits" target="_blank" class="btn-primary" style="padding: 18px 40px; font-size: 18px; border-radius: 14px; text-decoration: none;">
+                        <?php _e('Get Emergency Recovery with MaxLimits PRO', 'maxlimits-increase-maximum-limits'); ?>
+                    </a>
+
+                    <p style="margin-top: 24px; font-size: 13px; color: #94a3b8;">
+                        <?php _e('Join 1,000+ users who trust MaxLimits to keep their sites running smoothly.', 'maxlimits-increase-maximum-limits'); ?>
+                    </p>
+                </div>
+            </div>
+        </div>
+    <?php
+    }
+
+    /**
+     * Render the Emergency Recovery page.
+     */
+    public function render_recovery_page()
+    {
+        ?>
+        <div class="wrap maxlimits-wrap">
+            <?php $this->render_common_header(); ?>
+
+            <div class="maxlimits-recovery-container" style="max-width: 900px; margin: 0 auto; padding-top: 20px;">
+                
+                <!-- Page Title Section -->
+                <div style="margin-bottom: 3rem; text-align: left;">
+                    <h2 style="font-size: 32px; font-weight: 900; color: #0f172a; margin: 0 0 12px; letter-spacing: -0.03em;"><?php _e('Emergency Recovery Mode', 'maxlimits-increase-maximum-limits'); ?></h2>
+                    <p style="font-size: 17px; color: #64748b; margin: 0; line-height: 1.6; max-width: 700px;">
+                        <?php _e('Create a secure, standalone gateway that bypasses WordPress completely. If your site ever crashes or locks you out, use this link to fix it in one click.', 'maxlimits-increase-maximum-limits'); ?>
+                    </p>
+                </div>
+
+                <!-- Main Management Card -->
+                <div class="maxlimits-card" style="border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border-radius: 20px; overflow: hidden; background: #fff;">
+                    <div style="background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%); height: 6px;"></div>
+                    
+                    <div class="maxlimits-card-header" style="padding: 35px 40px 10px; border: none;">
+                        <h2 style="font-size: 22px; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 12px;">
+                            <span class="dashicons dashicons-shield-alt" style="color: #f59e0b; font-size: 24px; width: 24px; height: 24px;"></span>
+                            <?php _e('Recovery Link Management', 'maxlimits-increase-maximum-limits'); ?>
+                        </h2>
+                    </div>
+
+                    <div class="maxlimits-card-body" style="padding: 30px 40px 45px;">
+                        <?php $recovery_file = get_option('maxlimits_recovery_file'); ?>
+                        <?php if ($recovery_file && file_exists(ABSPATH . $recovery_file)): ?>
+                            <!-- ACTIVE STATE -->
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 30px;">
+                                <div style="display: flex; align-items: flex-start; gap: 18px; margin-bottom: 30px;">
+                                    <div style="background: #10b981; color: #fff; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);">
+                                        <span class="dashicons dashicons-yes-alt" style="font-size: 24px; width: 24px; height: 24px;"></span>
+                                    </div>
+                                    <div>
+                                        <h3 style="margin: 0 0 6px; font-size: 19px; color: #064e3b; font-weight: 800;"><?php _e('Your Link is Ready & Active', 'maxlimits-increase-maximum-limits'); ?></h3>
+                                        <p style="margin: 0; color: #854d0e; font-size: 14px; font-weight: 600; background: #fef3c7; padding: 4px 12px; border-radius: 6px; display: inline-block;">
+                                            <?php _e('⚠️ Bookmark this link now. It works even if your site is dead.', 'maxlimits-increase-maximum-limits'); ?>
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; gap: 12px; align-items: stretch; margin-bottom: 35px;">
+                                    <input type="text" id="maxlimits-recovery-url" readonly value="<?php echo esc_url(site_url('/' . $recovery_file)); ?>" onclick="this.select()" 
+                                        style="flex: 1; font-family: 'Fira Code', monospace; font-size: 14px; background: #fff; height: 56px; padding: 0 20px; border-radius: 12px; border: 2px solid #e2e8f0; color: #475569; transition: all 0.2s; outline: none; margin: 0;">
+                                    <button type="button" class="btn-primary" id="maxlimits-copy-link"
+                                        style="height: 56px; padding: 0 32px; border-radius: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap;">
+                                        <?php _e('Copy Link', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                </div>
+
+                                <!-- Security Instructions -->
+                                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 15px 20px; margin-bottom: 30px; display: flex; align-items: center; gap: 15px;">
+                                    <span class="dashicons dashicons-clipboard" style="color: #2563eb; font-size: 20px; width: 20px; height: 20px;"></span>
+                                    <p style="margin: 0; font-size: 13.5px; color: #1e3a8a; line-height: 1.5;">
+                                        <strong><?php _e('Action Required:', 'maxlimits-increase-maximum-limits'); ?></strong> 
+                                        <?php _e('Save this URL and your PIN in a password manager or a private note. If your site crashes, you won\'t be able to access this page to find them.', 'maxlimits-increase-maximum-limits'); ?>
+                                    </p>
+                                </div>
+                                
+                                <div style="background: #fff; border: 1px solid #fee2e2; border-radius: 12px; padding: 20px; display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <h4 style="margin: 0; font-size: 14px; color: #b91c1c;"><?php _e('Reset Recovery Options', 'maxlimits-increase-maximum-limits'); ?></h4>
+                                        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;"><?php _e('Need to change your PIN or reset the file?', 'maxlimits-increase-maximum-limits'); ?></p>
+                                    </div>
+                                    <button type="button" class="ml-btn-danger" id="maxlimits-delete-recovery" 
+                                        data-nonce="<?php echo wp_create_nonce('maxlimits-nonce'); ?>"
+                                        style="height: 42px; padding: 0 24px; font-size: 13px;">
+                                        <?php _e('Delete Link', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <!-- INACTIVE STATE -->
+                            <div style="text-align: center; max-width: 550px; margin: 0 auto; padding: 20px 0;">
+                                <div style="background: #fff8f1; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 25px; box-shadow: 0 10px 20px rgba(245, 158, 11, 0.1);">
+                                    <span class="dashicons dashicons-lock" style="font-size: 32px; width: 32px; height: 32px; color: #f59e0b;"></span>
+                                </div>
+                                <h3 style="margin: 0 0 12px; font-size: 22px; font-weight: 800; color: #1e293b;"><?php _e('Setup Your Recovery Lifeline', 'maxlimits-increase-maximum-limits'); ?></h3>
+                                <p style="font-size: 15px; color: #64748b; line-height: 1.6; margin-bottom: 30px;">
+                                    <?php _e('Generate a custom PHP script and secure it with a PIN. This link will be yours to keep for emergencies when the dashboard is unreachable.', 'maxlimits-increase-maximum-limits'); ?>
+                                </p>
+                                
+                                <div style="display: flex; gap: 12px; align-items: stretch; max-width: 480px; margin: 0 auto;">
+                                    <input type="password" id="maxlimits-recovery-pin" placeholder="<?php esc_attr_e('Set a 6-digit PIN', 'maxlimits-increase-maximum-limits'); ?>" 
+                                        style="flex: 1; height: 56px; border-radius: 12px; font-size: 16px; border: 2px solid #e2e8f0; padding: 0 20px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); background: #fff; outline: none; margin: 0;">
+                                    <button type="button" class="btn-primary" id="maxlimits-generate-recovery" 
+                                        data-nonce="<?php echo wp_create_nonce('maxlimits-nonce'); ?>"
+                                        style="height: 56px; padding: 0 32px; border-radius: 12px; font-weight: 800; background: #f59e0b; border: none; color: #fff; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2); cursor: pointer; white-space: nowrap;">
+                                        <?php _e('Create Script', 'maxlimits-increase-maximum-limits'); ?>
+                                    </button>
+                                </div>
+
+                                <p style="margin-top: 20px; font-size: 13px; color: #94a3b8; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                    <span class="dashicons dashicons-shield" style="font-size: 16px; width: 16px; height: 16px;"></span>
+                                    <?php _e('Highly Secure: We use industry-standard password hashing (bcrypt).', 'maxlimits-increase-maximum-limits'); ?>
+                                </p>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Secondary Info Grid -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-top: 3rem; margin-bottom: 5rem;">
+                    <!-- Lifesaver Card -->
+                    <div class="maxlimits-card" style="border: none; border-radius: 16px; height: 100%;">
+                        <div class="maxlimits-card-header" style="border: none; padding: 25px 30px 0;">
+                            <h3 style="font-size: 18px; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 10px;">
+                                <span class="dashicons dashicons-heart" style="color: #ef4444;"></span>
+                                <?php _e('Why this is a Lifesaver', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                        </div>
+                        <div class="maxlimits-card-body" style="padding: 20px 30px 30px; font-size: 14px; line-height: 1.7; color: #64748b;">
+                            <p style="margin-top: 0;"><?php _e('Imagine your site crashes during a busy sale or right after a theme update. Your WordPress Admin is gone, showing only a white screen. You are locked out.', 'maxlimits-increase-maximum-limits'); ?></p>
+                            <p><?php _e('This script is your **backdoor**. Because it runs independently of WordPress, it works even when your site is "dead". It gives you the power to:', 'maxlimits-increase-maximum-limits'); ?></p>
+                            <ul style="padding-left: 20px; list-style: disc;">
+                                <li style="margin-bottom: 10px;"><?php _e('Fix "Memory Exhausted" errors in under 5 seconds.', 'maxlimits-increase-maximum-limits'); ?></li>
+                                <li style="margin-bottom: 10px;"><?php _e('Bypass server timeouts that prevent you from logging in.', 'maxlimits-increase-maximum-limits'); ?></li>
+                                <li><?php _e('Restore access without needing FTP commands or hosting tech support.', 'maxlimits-increase-maximum-limits'); ?></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Common Errors Card -->
+                    <div class="maxlimits-card" style="border: none; border-radius: 16px; height: 100%;">
+                        <div class="maxlimits-card-header" style="border: none; padding: 25px 30px 0;">
+                            <h3 style="font-size: 18px; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 10px;">
+                                <span class="dashicons dashicons-warning" style="color: #ef4444;"></span>
+                                <?php _e('Critical Errors Fixed', 'maxlimits-increase-maximum-limits'); ?>
+                            </h3>
+                        </div>
+                        <div class="maxlimits-card-body" style="padding: 20px 30px 30px;">
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                <div style="padding: 12px 16px; background: #fff1f2; border-radius: 10px; border-left: 4px solid #f43f5e; font-family: monospace; font-size: 12px; color: #9f1239; font-weight: 700;">
+                                    <?php _e('Memory size exhausted', 'maxlimits-increase-maximum-limits'); ?>
+                                </div>
+                                <div style="padding: 12px 16px; background: #fff1f2; border-radius: 10px; border-left: 4px solid #f43f5e; font-family: monospace; font-size: 12px; color: #9f1239; font-weight: 700;">
+                                    <?php _e('Max execution time exceeded', 'maxlimits-increase-maximum-limits'); ?>
+                                </div>
+                                <div style="padding: 12px 16px; background: #fff1f2; border-radius: 10px; border-left: 4px solid #f43f5e; font-family: monospace; font-size: 12px; color: #9f1239; font-weight: 700;">
+                                    <?php _e('Gateway Timeout (504 Errors)', 'maxlimits-increase-maximum-limits'); ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Failsafe Scripts -->
+        <script>
+            jQuery(document).ready(function($) {
+                // Delete Link
+                $(document).on('click', '#maxlimits-delete-recovery', function(e) {
+                    e.preventDefault();
+                    var btn = $(this);
+                    if (confirm('<?php echo esc_js(__('Are you sure you want to delete your emergency recovery link?', 'maxlimits-increase-maximum-limits')); ?>')) {
+                        var originalText = btn.text();
+                        btn.prop('disabled', true).text('<?php echo esc_js(__('Deleting...', 'maxlimits-increase-maximum-limits')); ?>');
+                        $.post(ajaxurl, {
+                            action: 'maxlimits_delete_recovery',
+                            security: btn.data('nonce')
+                        }, function(response) {
+                            if (response.success) { location.reload(); }
+                            else { alert(response.data.message || 'Error deleting link.'); btn.prop('disabled', false).text(originalText); }
+                        });
+                    }
+                });
+
+                // Copy Link
+                $(document).on('click', '#maxlimits-copy-link', function(e) {
+                    var btn = $(this);
+                    var urlInput = $('#maxlimits-recovery-url');
+                    
+                    urlInput.select();
+                    document.execCommand('copy');
+                    
+                    var originalText = btn.html();
+                    btn.html('<span class="dashicons dashicons-yes"></span> Copied!').css({
+                        'background': '#10b981',
+                        'transition': 'all 0.2s'
+                    });
+                    
+                    setTimeout(function() {
+                        btn.html(originalText).css('background', '');
+                    }, 2000);
+                });
+
+                // Generate Link
+                $('#maxlimits-generate-recovery').on('click', function(e) {
+                    e.preventDefault();
+                    var btn = $(this);
+                    var pin = $('#maxlimits-recovery-pin').val();
+                    if (pin.length < 4) { alert('<?php echo esc_js(__('PIN must be at least 4 characters.', 'maxlimits-increase-maximum-limits')); ?>'); return; }
+                    var originalText = btn.text();
+                    btn.prop('disabled', true).text('<?php echo esc_js(__('Generating...', 'maxlimits-increase-maximum-limits')); ?>');
+                    $.post(ajaxurl, {
+                        action: 'maxlimits_generate_recovery',
+                        security: btn.data('nonce'),
+                        pin: pin
+                    }, function(response) {
+                        if (response.success) { location.reload(); }
+                        else { alert(response.data.message || 'Error creating script.'); btn.prop('disabled', false).text(originalText); }
+                    });
+                });
+            });
+        </script>
+        <?php
+    }
+
+
+    /**
      * Render the Other Plugins page.
      */
     public function render_other_plugins_page()
     {
-        $nonce = wp_create_nonce('wp_rest');
+        $nonce   = wp_create_nonce('wp_rest');
         $api_url = esc_url(rest_url('maxlimits/v1/other-plugins'));
         ?>
         <div class="wrap" id="maxlimits-other-plugins-root" style="margin-left: -20px; padding: 20px;">
-            <style>
-                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-                .ml-plugin-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-                    gap: 24px;
-                }
-
-                .ml-plugin-card {
-                    background: #ffffff;
-                    border: 1px solid rgba(0, 0, 0, 0.08);
-                    border-radius: 14px;
-                    overflow: hidden;
-                    display: flex;
-                    flex-direction: column;
-                    transition: transform 0.2s, box-shadow 0.2s;
-                    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-                }
-
-                .ml-plugin-card:hover {
-                    transform: translateY(-4px);
-                    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
-                }
-
-                .ml-plugin-img {
-                    width: 100%;
-                    height: 160px;
-                    object-fit: cover;
-                    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-                }
-
-                .ml-plugin-body {
-                    padding: 22px;
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                .ml-plugin-title {
-                    margin: 0 0 8px 0;
-                    font-size: 19px;
-                    font-weight: 800;
-                    color: #1e293b;
-                    letter-spacing: -0.01em;
-                }
-
-                .ml-plugin-desc {
-                    margin: 0 0 24px 0;
-                    font-size: 14px;
-                    color: #64748b;
-                    line-height: 1.6;
-                    flex: 1;
-                }
-
-                .ml-plugin-actions {
-                    display: flex;
-                    gap: 12px;
-                    margin-top: auto;
-                }
-
-                .ml-btn-primary {
-                    flex: 1;
-                    display: inline-flex;
-                    justify-content: center;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 12px 16px;
-                    border-radius: 8px;
-                    font-size: 13px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    background: #7c3aed;
-                    /* MaxLimits accent color */
-                    color: #fff !important;
-                    text-decoration: none !important;
-                    transition: all 0.15s;
-                    border: none;
-                }
-
-                .ml-btn-primary:hover {
-                    background: #6d28d9;
-                    color: #fff !important;
-                }
-
-                .ml-btn-secondary {
-                    flex: 1;
-                    display: inline-flex;
-                    justify-content: center;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 12px 16px;
-                    border-radius: 8px;
-                    font-size: 13px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    background: #fff;
-                    color: #1e293b !important;
-                    border: 1px solid rgba(0, 0, 0, 0.08);
-                    text-decoration: none !important;
-                    transition: all 0.15s;
-                }
-
-                .ml-btn-secondary:hover {
-                    background: #f8fafc;
-                    color: #1e293b !important;
-                }
-
-                /* Skeleton Loader */
-                @keyframes loadingSkeleton {
-                    100% {
-                        transform: translateX(100%);
-                    }
-                }
-
-                .ml-skeleton-card {
-                    background: #ffffff;
-                    border: 1px solid rgba(0, 0, 0, 0.08);
-                    border-radius: 14px;
-                    overflow: hidden;
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                .ml-skeleton-pulse {
-                    background-color: #e2e8f0;
-                    position: relative;
-                    overflow: hidden;
-                }
-
-                .ml-skeleton-pulse::after {
-                    content: "";
-                    display: block;
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    transform: translateX(-100%);
-                    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-                    animation: loadingSkeleton 1.5s infinite;
-                }
-
-                .ml-skeleton-img {
-                    width: 100%;
-                    height: 160px;
-                    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-                }
-
-                .ml-skeleton-body {
-                    padding: 22px;
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                .ml-skeleton-title {
-                    height: 24px;
-                    width: 60%;
-                    margin-bottom: 12px;
-                    border-radius: 4px;
-                }
-
-                .ml-skeleton-desc {
-                    height: 16px;
-                    margin-bottom: 8px;
-                    border-radius: 4px;
-                }
-
-                .ml-skeleton-action {
-                    height: 40px;
-                    margin-top: auto;
-                    border-radius: 8px;
-                }
-
-                #wpfooter {
-                    display: none;
-                }
-
-                @media (max-width: 640px) {
-                    .ml-plugin-actions {
-                        flex-direction: column;
-                    }
-
-                    .ml-btn-primary,
-                    .ml-btn-secondary {
-                        width: 100%;
-                    }
-                }
-            </style>
-
+            <?php $this->render_common_header(); ?>
             <div style="max-width: 1200px; margin: 0 auto; padding: 40px 20px; font-family: 'Inter', system-ui, sans-serif;">
                 <div style="margin-bottom: 60px; text-align: center;">
-                    <h1
-                        style="margin: 0 0 16px 0; font-size: 40px; font-weight: 800; color: #1e293b; letter-spacing: -0.03em; line-height: 1.1;">
-                        More from DominoPress</h1>
-                    <p
-                        style="margin: 0; font-size: 18px; color: #64748b; max-width: 650px; margin-inline: auto; line-height: 1.6; font-weight: 500;">
-                        Supercharge your WooCommerce store with our suite of premium tools. Designed for maximum revenue,
-                        efficiency, and customer satisfaction.
+                    <h1 style="margin: 0 0 16px 0; font-size: 40px; font-weight: 800; color: #1e293b; letter-spacing: -0.03em; line-height: 1.1;">More from DominoPress</h1>
+                    <p style="margin: 0; font-size: 18px; color: #64748b; max-width: 650px; margin-inline: auto; line-height: 1.6; font-weight: 500;">
+                        Supercharge your WooCommerce store with our suite of premium tools. Designed for maximum revenue, efficiency, and customer satisfaction.
                     </p>
                 </div>
 
@@ -961,16 +1265,16 @@ class MaxLimits_Admin
             </div>
 
             <script>
-                document.addEventListener('DOMContentLoaded', function () {
+                document.addEventListener('DOMContentLoaded', function() {
                     const grid = document.getElementById('ml-plugin-grid');
                     const apiUrl = '<?php echo $api_url; ?>';
                     const nonce = '<?php echo $nonce; ?>';
 
                     fetch(apiUrl, {
-                        headers: {
-                            'X-WP-Nonce': nonce
-                        }
-                    })
+                            headers: {
+                                'X-WP-Nonce': nonce
+                            }
+                        })
                         .then(res => {
                             console.log('MaxLimits API Response Status:', res.status);
                             return res.json();

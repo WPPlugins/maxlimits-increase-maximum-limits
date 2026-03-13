@@ -42,9 +42,9 @@ class MaxLimits_Core {
 			}
 		};
 		
-		$set_ini( 'upload_max_filesize', $limits['upload_max_filesize'] ?? null );
-		$set_ini( 'post_max_size', $limits['post_max_size'] ?? null );
-		$set_ini( 'memory_limit', $limits['memory_limit'] ?? null );
+		$set_ini( 'upload_max_filesize', $limits['upload_max_filesize'] ?? null, 'M' );
+		$set_ini( 'post_max_size', $limits['post_max_size'] ?? null, 'M' );
+		$set_ini( 'memory_limit', $limits['memory_limit'] ?? null, 'M' );
 		$set_ini( 'max_execution_time', $limits['max_execution_time'] ?? null, '' );
 		$set_ini( 'max_input_time', $limits['max_input_time'] ?? null, '' );
 		$set_ini( 'max_input_vars', $limits['max_input_vars'] ?? null, '' );
@@ -55,12 +55,12 @@ class MaxLimits_Core {
 	 */
 	public function get_limit_options() {
 		return [
-			'upload_max_filesize' => [ 'label'  => 'MB', 'values' => [ 32, 64, 128, 256, 512, 1024, 2048 ] ],
-			'post_max_size'       => [ 'label'  => 'MB', 'values' => [ 32, 64, 128, 256, 512, 1024, 2048 ] ],
-			'memory_limit'        => [ 'label'  => 'MB', 'values' => [ 128, 256, 512, 1024, 2048 ] ],
-			'max_execution_time'  => [ 'label'  => 'Seconds', 'values' => [ 300, 600, 900, 1500, 3000 ] ],
-			'max_input_time'      => [ 'label'  => 'Seconds', 'values' => [ 300, 600, 900, 1500, 3000 ] ],
-			'max_input_vars'      => [ 'label'  => 'Vars', 'values' => [ 1000, 3000, 5000, 10000 ] ],
+			'upload_max_filesize' => [ 'label'  => 'MB', 'values' => [ 32, 64, 128, 256, 512 ] ],
+			'post_max_size'       => [ 'label'  => 'MB', 'values' => [ 32, 64, 128, 256, 512 ] ],
+			'memory_limit'        => [ 'label'  => 'MB', 'values' => [ 128, 256, 512 ] ],
+			'max_execution_time'  => [ 'label'  => 'Seconds', 'values' => [ 300, 600 ] ],
+			'max_input_time'      => [ 'label'  => 'Seconds', 'values' => [ 300, 600 ] ],
+			'max_input_vars'      => [ 'label'  => 'Vars', 'values' => [ 1000, 3000 ] ],
 		];
 	}
 

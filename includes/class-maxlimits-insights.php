@@ -171,7 +171,7 @@ class MaxLimits_Insights
             'site_url' => (string) get_site_url(),
             'date' => (string) current_time('mysql'),
             'plugin_slug' => 'maxlimits',
-            'plugin_version' => defined('MAXLIMITS_VERSION') ? MAXLIMITS_VERSION : '1.4.1',
+            'plugin_version' => defined('MAXLIMITS_VERSION') ? MAXLIMITS_VERSION : '1.5.0',
             'event_type' => (string) $event_type,
             'wp_version' => (string) $wp_version,
             'country' => (string) get_option('woocommerce_default_country', ''),
@@ -206,7 +206,7 @@ class MaxLimits_Insights
      */
     public function track_update()
     {
-        $current_version = defined('MAXLIMITS_VERSION') ? MAXLIMITS_VERSION : '1.4.1';
+        $current_version = defined('MAXLIMITS_VERSION') ? MAXLIMITS_VERSION : '1.5.0';
         $saved_version = get_option('maxlimits_version_tracked', '1.0.0');
 
         if (version_compare($current_version, $saved_version, '>')) {
