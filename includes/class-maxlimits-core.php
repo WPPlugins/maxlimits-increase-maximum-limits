@@ -30,10 +30,8 @@ class MaxLimits_Core {
 		$advanced = get_option( $this->advanced_option_name, [] );
 		$limits   = get_option( $this->limit_option_name, [] );
 
-		// If writing to .htaccess is enabled, we don't need runtime ini_set
-		if ( ! empty( $advanced['write_to_htaccess'] ) ) {
-			return;
-		}
+		// We attempt ini_set REGARDLESS of file writing mode for best results.
+
 
 		$set_ini = function ( $key, $value, $suffix = 'M' ) {
 			if ( ! empty( $value ) ) {

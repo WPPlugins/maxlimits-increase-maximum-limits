@@ -4,7 +4,7 @@ Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -141,6 +141,12 @@ The default method only *attempts* to modify PHP settings temporarily at runtime
 The optional "Direct .htaccess Writing" feature is **off by default** and only uses the official `insert_with_markers()` WordPress function, which is the safest way to modify the file.
 
 == Changelog ==
+
+= 1.6.0 =
+* **Feature:** Enhanced logic for .htaccess and wp-config.php writing.
+* **Feature:** Improved Live Server Status with target-value comparison.
+* **Feature:** Added automatic conflict resolution to purge legacy recovery rules.
+* **Update:** Version bump to 1.6.0.
 
 = 1.5.0 =
 * **Feature:** Launched **Freemium Model**.

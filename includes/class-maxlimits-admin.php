@@ -254,6 +254,35 @@ class MaxLimits_Admin
 
                 <!-- Main Settings Column -->
                 <div class="maxlimits-main">
+                    
+                    <?php
+                    // Detect conflicts
+                    $htaccess = get_home_path() . '.htaccess';
+                    $user_ini = ABSPATH . '.user.ini';
+                    $has_conflicts = false;
+                    foreach ([$htaccess, $user_ini ] as $f) {
+                        if (file_exists($f) && is_readable($f)) {
+                            $c = file_get_contents($f);
+                            if (strpos($c, 'MaxLimits Emergency Recovery') !== false || strpos($c, 'MaxLimits Manual Recovery') !== false) {
+                                $has_conflicts = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($has_conflicts): ?>
+                        <div class="maxlimits-card" style="border-left: 4px solid #f59e0b; background: #fffbeb; margin-bottom: 24px; padding: 20px;">
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <span class="dashicons dashicons-warning" style="color: #d97706; font-size: 24px; width: 24px; height: 24px;"></span>
+                                <div>
+                                    <h4 style="margin: 0; color: #92400e; font-size: 15px; font-weight: 700;"><?php _e('Legacy Settings Conflict Detected', 'maxlimits-increase-maximum-limits'); ?></h4>
+                                    <p style="margin: 4px 0 0; color: #b45309; font-size: 13px;">
+                                        <?php _e('Some "Emergency Recovery" or legacy rules are currently active in your server configuration (1024MB), which are overriding your dashboard choices. Click "Save Limits" below to purge these conflicts and apply your new settings.', 'maxlimits-increase-maximum-limits'); ?>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
 
                     <form id="maxlimits-main-form">
 
@@ -540,6 +569,9 @@ class MaxLimits_Admin
             wp_send_json_error(['message' => 'Unauthorized']);
         }
 
+        // 0. Cleanup any conflicting rules from Recovery/Manual modes
+        $this->cleanup_external_rules();
+
         // 1. Sanitize & Save Limits
         $raw_limits = $_POST['limits'] ?? [];
         $clean_limits = [];
@@ -614,13 +646,45 @@ class MaxLimits_Admin
 
     private function get_server_limits_html($show_footer = true)
     {
+        $saved_limits = get_option($this->core->limit_option_name, []);
+        
         $limits = [
-            __('Upload Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'upload_max_filesize', 'min' => 64, 'icon' => 'dashicons-upload'],
-            __('Post Max Size', 'maxlimits-increase-maximum-limits') => ['key' => 'post_max_size', 'min' => 64, 'icon' => 'dashicons-cloud-upload'],
-            __('Memory Limit', 'maxlimits-increase-maximum-limits') => ['key' => 'memory_limit', 'min' => 256, 'icon' => 'dashicons-database'],
-            __('Max Execution', 'maxlimits-increase-maximum-limits') => ['key' => 'max_execution_time', 'min' => 300, 'icon' => 'dashicons-clock'],
-            __('Max Input Time', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_time', 'min' => 300, 'icon' => 'dashicons-hourglass'],
-            __('Max Input Vars', 'maxlimits-increase-maximum-limits') => ['key' => 'max_input_vars', 'min' => 3000, 'icon' => 'dashicons-list-view'],
+            __('Upload Max Size', 'maxlimits-increase-maximum-limits') => [
+                'key' => 'upload_max_filesize', 
+                'target' => $saved_limits['upload_max_filesize'] ?? 0,
+                'min' => 64, 
+                'icon' => 'dashicons-upload'
+            ],
+            __('Post Max Size', 'maxlimits-increase-maximum-limits') => [
+                'key' => 'post_max_size', 
+                'target' => $saved_limits['post_max_size'] ?? 0,
+                'min' => 64, 
+                'icon' => 'dashicons-cloud-upload'
+            ],
+            __('Memory Limit', 'maxlimits-increase-maximum-limits') => [
+                'key' => 'memory_limit', 
+                'target' => $saved_limits['memory_limit'] ?? 0,
+                'min' => 256, 
+                'icon' => 'dashicons-database'
+            ],
+            __('Max Execution', 'maxlimits-increase-maximum-limits') => [
+                'key' => 'max_execution_time', 
+                'target' => $saved_limits['max_execution_time'] ?? 0,
+                'min' => 300, 
+                'icon' => 'dashicons-clock'
+            ],
+            __('Max Input Time', 'maxlimits-increase-maximum-limits') => [
+                'key' => 'max_input_time', 
+                'target' => $saved_limits['max_input_time'] ?? 0,
+                'min' => 300, 
+                'icon' => 'dashicons-hourglass'
+            ],
+            __('Max Input Vars', 'maxlimits-increase-maximum-limits') => [
+                'key' => 'max_input_vars', 
+                'target' => $saved_limits['max_input_vars'] ?? 0,
+                'min' => 3000, 
+                'icon' => 'dashicons-list-view'
+            ],
         ];
 
         $html = '<div class="maxlimits-dashboard-grid">';
@@ -649,7 +713,26 @@ class MaxLimits_Admin
                 }
             }
 
-            $class = ($val_compare >= $data['min']) ? 'ok' : 'warning';
+            // Logic:
+            // 1. Success (Green): Actual >= Target (Target > 0)
+            // 2. Default (Neutral): Target == 0, but Actual >= Min
+            // 3. Mismatch (Yellow): Actual < Target
+            // 4. Critical (Red): Actual < Min
+
+            if ($data['target'] > 0 && $val_compare >= $data['target']) {
+                $class = 'ok';
+            } elseif ($data['target'] > 0 && $val_compare < $data['target']) {
+                $class = 'warning';
+            } elseif ($val_compare >= $data['min']) {
+                $class = 'ok';
+            } else {
+                $class = 'warning'; // Using warning as red is too aggressive for defaults
+            }
+            
+            // If it's truly dangerously low, use a specific red indicator (logic can be expanded here)
+            if ($val_compare < ($data['min'] / 2)) {
+                $class = 'warning critical'; // we'll use CSS to handle critical color
+            }
 
             $html .= sprintf(
                 '<div class="maxlimits-grid-item %s">
@@ -722,6 +805,43 @@ class MaxLimits_Admin
         return insert_with_markers($htaccess_file, 'MaxLimits', $lines);
     }
 
+    private function cleanup_external_rules()
+    {
+        $htaccess = get_home_path() . '.htaccess';
+        $user_ini = ABSPATH . '.user.ini';
+
+        $files = [$htaccess, $user_ini];
+        foreach ($files as $file) {
+            if (!file_exists($file) || !is_writable($file)) continue;
+            
+            $content = file_get_contents($file);
+            $modified = false;
+
+            // 1. Remove markers with END tags (# BEGIN MaxLimits Emergency Recovery ... # END ...)
+            $markers = ['MaxLimits Emergency Recovery', 'MaxLimits Manual Recovery'];
+            foreach ($markers as $marker) {
+                $count = 0;
+                $pattern = "/\n*# BEGIN {$marker}.*?# END {$marker}\n*/s";
+                $content = preg_replace($pattern, "\n", $content, -1, $count);
+                if ($count > 0) $modified = true;
+            }
+
+            // 2. Remove loose blocks from .user.ini or failed .htaccess writes
+            // Looks for the comment and then any lines that look like "key = value" or "php_value key value"
+            foreach ($markers as $marker) {
+                $count = 0;
+                // Matches the comment (either # or ;) and subsequent lines of limit-related directives
+                $pattern = "/(?:\n|^)[#;]\s*{$marker}\s*\n(?:(?:php_value|[\w_]+)\s+[^\n]+\n?)+/i";
+                $content = preg_replace($pattern, "\n", $content, -1, $count);
+                if ($count > 0) $modified = true;
+            }
+
+            if ($modified) {
+                file_put_contents($file, trim($content) . "\n");
+            }
+        }
+    }
+
     private function remove_htaccess_rules()
     {
         $htaccess_file = get_home_path() . '.htaccess';
@@ -745,13 +865,32 @@ class MaxLimits_Admin
         $content = file_get_contents($config_file);
         $this->remove_wpconfig_rules(); // Clean up existing first
         $content = file_get_contents($config_file);
-
-        $mem_limit = !empty($limits['memory_limit']) ? $limits['memory_limit'] . 'M' : '';
-        if (!$mem_limit) return;
-
         $new_lines = "\n/* MaxLimits START */\n";
-        $new_lines .= "define( 'WP_MEMORY_LIMIT', '{$mem_limit}' );\n";
-        $new_lines .= "define( 'WP_MAX_MEMORY_LIMIT', '{$mem_limit}' );\n";
+        
+        // Memory Limits (Standard Constants)
+        $mem_limit = !empty($limits['memory_limit']) ? $limits['memory_limit'] . 'M' : '';
+        if ($mem_limit) {
+            $new_lines .= "define( 'WP_MEMORY_LIMIT', '{$mem_limit}' );\n";
+            $new_lines .= "define( 'WP_MAX_MEMORY_LIMIT', '{$mem_limit}' );\n";
+        }
+
+        // Other Limits (via ini_set in wp-config)
+        $map = [
+            'upload_max_filesize' => 'upload_max_filesize',
+            'post_max_size'       => 'post_max_size',
+            'memory_limit'        => 'memory_limit',
+            'max_execution_time'  => 'max_execution_time',
+            'max_input_time'      => 'max_input_time',
+            'max_input_vars'      => 'max_input_vars',
+        ];
+
+        foreach ($map as $key => $directive) {
+            if (!empty($limits[$key])) {
+                $suffix = in_array($key, ['upload_max_filesize', 'post_max_size', 'memory_limit']) ? 'M' : '';
+                $new_lines .= "@ini_set( '{$directive}', '{$limits[$key]}{$suffix}' );\n";
+            }
+        }
+
         $new_lines .= "/* MaxLimits END */\n";
 
         // Insert before the "Stop editing" line
