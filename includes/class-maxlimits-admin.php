@@ -254,6 +254,7 @@ class MaxLimits_Admin
     }
 
 
+
     public function render_page()
     {
         $limits = get_option($this->core->limit_option_name, []);
@@ -312,17 +313,17 @@ class MaxLimits_Admin
                                 <p class="description" style="margin-top: 0; margin-bottom: 15px;">
                                     <?php _e('Instantly apply the most recommended limits for your specific setup. Click a button below to auto-fill the best values.', 'maxlimits-increase-maximum-limits'); ?>
                                 </p>
-                                <div class="maxlimits-preset-buttons" style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                    <button type="button" class="button preset-btn" data-preset="standard" style="display: flex; align-items: center; gap: 5px;">
+                                <div class="maxlimits-preset-buttons">
+                                    <button type="button" class="button preset-btn" data-preset="standard">
                                         <span class="dashicons dashicons-wordpress"></span> <?php _e('Standard Site', 'maxlimits-increase-maximum-limits'); ?>
                                     </button>
-                                    <button type="button" class="button preset-btn" data-preset="woocommerce" <?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : 'data-pro="true"'; ?> style="display: flex; align-items: center; gap: 5px; color: #7b2cb8; border-color: #7b2cb8;">
+                                    <button type="button" class="button preset-btn" data-preset="woocommerce" <?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : 'data-pro="true"'; ?> style="color: #7b2cb8; border-color: #7b2cb8;">
                                         <span class="dashicons dashicons-cart"></span> <?php _e('WooCommerce', 'maxlimits-increase-maximum-limits'); ?><?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : ' (PRO)'; ?>
                                     </button>
-                                    <button type="button" class="button preset-btn" data-preset="pagebuilder" <?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : 'data-pro="true"'; ?> style="display: flex; align-items: center; gap: 5px; color: #d94f4f; border-color: #d94f4f;">
+                                    <button type="button" class="button preset-btn" data-preset="pagebuilder" <?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : 'data-pro="true"'; ?> style="color: #d94f4f; border-color: #d94f4f;">
                                         <span class="dashicons dashicons-grid-view"></span> <?php _e('Elementor / Divi', 'maxlimits-increase-maximum-limits'); ?><?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : ' (PRO)'; ?>
                                     </button>
-                                    <button type="button" class="button preset-btn" data-preset="maximum" <?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : 'data-pro="true"'; ?> style="display: flex; align-items: center; gap: 5px; color: #b91c1c; border-color: #b91c1c;">
+                                    <button type="button" class="button preset-btn" data-preset="maximum" <?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : 'data-pro="true"'; ?> style="color: #b91c1c; border-color: #b91c1c;">
                                         <span class="dashicons dashicons-warning"></span> <?php _e('Maximum Power', 'maxlimits-increase-maximum-limits'); ?><?php echo (defined('MAXLIMITS_IS_PRO') && MAXLIMITS_IS_PRO) ? '' : ' (PRO)'; ?>
                                     </button>
                                 </div>
@@ -438,10 +439,13 @@ class MaxLimits_Admin
                             <a href="https://wordpress.org/support/plugin/maxlimits-increase-maximum-limits/reviews/#new-post"
                                 target="_blank" class="btn-secondary"
                                 style="width:100%; display:block; text-align:center; box-sizing: border-box;">
-                                <?php _e('Rate Plugin ★★★★★', 'maxlimits-increase-maximum-limits'); ?>
+                                <?php _e('Rate Plugin &#9733;&#9733;&#9733;&#9733;&#9733;', 'maxlimits-increase-maximum-limits'); ?>
                             </a>
                         </div>
                     </div>
+
+                    <!-- DominoPress Promo Widget (Auto-targets WooCommerce vs Non-WooCommerce) -->
+                    <?php $this->render_sidebar_promo_widget(); ?>
 
                     <!-- Server Values Widget -->
                     <div class="maxlimits-card sidebar-status-card">
@@ -480,65 +484,6 @@ class MaxLimits_Admin
                         </div>
                     </div>
 
-                    <!-- DominoPost Promo Widget -->
-                    <!-- DominoPost Promo Widget -->
-                    <div class="maxlimits-card" style="border-top: 4px solid #7c3aed;">
-                        <div class="maxlimits-card-header">
-                            <h2 style="display:flex; align-items:center;">
-                                <span class="dashicons dashicons-edit" style="margin-right:8px; color:#7c3aed;"></span>
-                                <?php _e('FREE AI Writer & Post Editor', 'maxlimits-increase-maximum-limits'); ?>
-                            </h2>
-                        </div>
-                        <div class="maxlimits-card-body">
-                            <p style="margin-top:0; color: #50575e; font-size: 13px;">
-                                <?php _e('Upgrade your content creation workflow. Get advanced tools directly inside your WordPress editor.', 'maxlimits-increase-maximum-limits'); ?>
-                            </p>
-                            <ul style="margin: 12px 0; list-style: none; padding: 0;">
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-welcome-write-blog"
-                                        style="color: #7c3aed; margin-right: 6px; font-size: 16px;"></span>
-                                    <strong><?php _e('Free Unlimited AI Writer (World\'s First)', 'maxlimits-increase-maximum-limits'); ?></strong>
-                                </li>
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-yes"
-                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
-                                    <?php _e('Automatic Table of Contents', 'maxlimits-increase-maximum-limits'); ?>
-                                </li>
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-yes"
-                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
-                                    <?php _e('Broken Link Scanner', 'maxlimits-increase-maximum-limits'); ?>
-                                </li>
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-yes"
-                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
-                                    <?php _e('Estimated Reading Time', 'maxlimits-increase-maximum-limits'); ?>
-                                </li>
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-yes"
-                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
-                                    <?php _e('Title Case Converter', 'maxlimits-increase-maximum-limits'); ?>
-                                </li>
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-yes"
-                                        style="color: #10b981; margin-right: 6px; font-size: 16px;"></span>
-                                    <?php _e('CTA Buttons, Emoji & Find/Replace', 'maxlimits-increase-maximum-limits'); ?>
-                                </li>
-                                <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
-                                    <span class="dashicons dashicons-plus"
-                                        style="color: #7c3aed; margin-right: 6px; font-size: 16px; font-weight: bold;"></span>
-                                    <strong><?php _e('Many More Premium Features for FREE', 'maxlimits-increase-maximum-limits'); ?></strong>
-                                </li>
-                            </ul>
-                            <a href="<?php echo esc_url(admin_url('plugin-install.php?s=dominopost&tab=search&type=term')); ?>"
-                                target="_blank" class="btn-primary"
-                                style="width:100%; display:block; text-align:center; box-sizing: border-box; background: #7c3aed; border-color: #7c3aed;">
-                                <?php _e('Get DominoPost Free', 'maxlimits-increase-maximum-limits'); ?>
-                            </a>
-                        </div>
-                    </div>
-
-
                 </div>
 
             </div>
@@ -547,6 +492,205 @@ class MaxLimits_Admin
             });
         </script>
         <?php
+    }
+
+    /**
+     * Renders the sidebar DominoPress promo widget.
+     * Shows ClaimPress / ShopCentral / BundlePress for WooCommerce users,
+     * and DominoPost for non-WooCommerce users.
+     * Displays the Year-End Sale offer through Dec 31, 2026, then reverts to the Free banner.
+     */
+    private function render_sidebar_promo_widget()
+    {
+        if (!function_exists('is_plugin_active')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        $dominopost = [
+            'name'        => 'DominoPost',
+            'pro_title'   => __('DominoPost PRO', 'maxlimits-increase-maximum-limits'),
+            'free_title'  => __('DominoPost: AI, SEO & Editor', 'maxlimits-increase-maximum-limits'),
+            'icon'        => 'dashicons-edit',
+            'plugin_file' => 'dominopost-advanced-post-editor/dominopost.php',
+            'search_term' => 'dominopost',
+            'pro_url'     => 'https://dominopress.com/plugin/dominopost',
+            'pro_desc'    => __('All-in-one AI Writer Studio, MCP AI Connector, Complete SEO Suite & Rank Tracker.', 'maxlimits-increase-maximum-limits'),
+            'free_desc'   => __('All-in-one AI content, SEO, and publishing suite directly inside your WordPress dashboard.', 'maxlimits-increase-maximum-limits'),
+            'features'    => [
+                __('Multi-Model AI Writer, Topic Clusters & Humanizer', 'maxlimits-increase-maximum-limits'),
+                __('AI Connector (MCP Server for ChatGPT, Claude & Cursor)', 'maxlimits-increase-maximum-limits'),
+                __('Complete SEO Suite & Multi-Schema JSON-LD', 'maxlimits-increase-maximum-limits'),
+                __('Keyword Rank Tracker (GSC Sync) & Site SEO Audits', 'maxlimits-increase-maximum-limits'),
+                __('WooCommerce SEO Pro & Google Merchant Schema', 'maxlimits-increase-maximum-limits'),
+                __('Smart 404 Auto-Redirects & Instant IndexNow', 'maxlimits-increase-maximum-limits'),
+                __('Advanced Editor, Pro TOC & Broken Link Checker', 'maxlimits-increase-maximum-limits'),
+            ],
+        ];
+
+        $woo_plugins = [
+            [
+                'name'        => 'ClaimPress',
+                'pro_title'   => __('ClaimPress PRO', 'maxlimits-increase-maximum-limits'),
+                'free_title'  => __('ClaimPress for WooCommerce', 'maxlimits-increase-maximum-limits'),
+                'icon'        => 'dashicons-shield-alt',
+                'plugin_file' => 'claimpress-warranty-refunds-returns-for-woocommerce/claimpress.php',
+                'search_term' => 'claimpress',
+                'pro_url'     => 'https://dominopress.com/plugin/claimpress',
+                'pro_desc'    => __('All-in-one Warranty, Return, Refund & Exchange management system for WooCommerce.', 'maxlimits-increase-maximum-limits'),
+                'free_desc'   => __('Automate warranties, returns, refunds, and exchanges directly inside your WooCommerce store.', 'maxlimits-increase-maximum-limits'),
+                'features'    => [
+                    __('Free & Paid Multi-Tier Product Warranty Plans', 'maxlimits-increase-maximum-limits'),
+                    __('Smart Size, Color & Variant Exchange Requests', 'maxlimits-increase-maximum-limits'),
+                    __('Flexible Return & Money-Back Refund Workflows', 'maxlimits-increase-maximum-limits'),
+                    __('Guest Claim Portal via Order ID & Email', 'maxlimits-increase-maximum-limits'),
+                    __('My Account "Claimable Products" Customer Hub', 'maxlimits-increase-maximum-limits'),
+                    __('Centralized Admin Dashboard & Status Tracking', 'maxlimits-increase-maximum-limits'),
+                    __('Direct Customer Messaging & Claim Filtering', 'maxlimits-increase-maximum-limits'),
+                ],
+            ],
+            [
+                'name'        => 'ShopCentral',
+                'pro_title'   => __('ShopCentral PRO', 'maxlimits-increase-maximum-limits'),
+                'free_title'  => __('ShopCentral Multi-Store', 'maxlimits-increase-maximum-limits'),
+                'icon'        => 'dashicons-store',
+                'plugin_file' => 'shopcentral/shopcentral.php',
+                'search_term' => 'shopcentral',
+                'pro_url'     => 'https://dominopress.com/plugin/shopcentral',
+                'pro_desc'    => __('Unified Multi-Store Command Center, Inventory Sync & Analytics for WooCommerce.', 'maxlimits-increase-maximum-limits'),
+                'free_desc'   => __('Manage multiple WooCommerce stores, inventory, orders, and analytics from one hub.', 'maxlimits-increase-maximum-limits'),
+                'features'    => [
+                    __('Centralized Multi-Store Dashboard & Switcher', 'maxlimits-increase-maximum-limits'),
+                    __('Real-Time Cross-Store Stock & Inventory Sync', 'maxlimits-increase-maximum-limits'),
+                    __('Global Product Publisher & Bulk Price Editor', 'maxlimits-increase-maximum-limits'),
+                    __('Native Child-Store Order Sync (HPOS Ready)', 'maxlimits-increase-maximum-limits'),
+                    __('Customer Profile Sync & Network Intelligence', 'maxlimits-increase-maximum-limits'),
+                    __('Network Revenue Analytics & PDF/CSV Reports', 'maxlimits-increase-maximum-limits'),
+                    __('Zero-Bloat Remote Proxy REST API Architecture', 'maxlimits-increase-maximum-limits'),
+                ],
+            ],
+            [
+                'name'        => 'BundlePress',
+                'pro_title'   => __('BundlePress PRO', 'maxlimits-increase-maximum-limits'),
+                'free_title'  => __('BundlePress for WooCommerce', 'maxlimits-increase-maximum-limits'),
+                'icon'        => 'dashicons-products',
+                'plugin_file' => 'bundlepress/bundlepress.php',
+                'search_term' => 'bundlepress',
+                'pro_url'     => 'https://dominopress.com/plugin/bundlepress',
+                'pro_desc'    => __('Boost Average Order Value with Product Bundles, Kits & Frequently Bought Together.', 'maxlimits-increase-maximum-limits'),
+                'free_desc'   => __('Increase your WooCommerce AOV with flexible product bundles, kits, and upsell deals.', 'maxlimits-increase-maximum-limits'),
+                'features'    => [
+                    __('Drag-and-Drop WooCommerce Bundle Builder', 'maxlimits-increase-maximum-limits'),
+                    __('Fixed Price, Percentage & Tiered Volume Discounts', 'maxlimits-increase-maximum-limits'),
+                    __('Amazon-Style Frequently Bought Together (FBT)', 'maxlimits-increase-maximum-limits'),
+                    __('Mandatory Core Items & Optional Customer Add-Ons', 'maxlimits-increase-maximum-limits'),
+                    __('Min/Max Quantity Rules per Bundle Item', 'maxlimits-increase-maximum-limits'),
+                    __('BOGO (Buy X Get Y) Promotional Deal Logic', 'maxlimits-increase-maximum-limits'),
+                    __('Custom Bundle Layouts & High-Converting UI', 'maxlimits-increase-maximum-limits'),
+                ],
+            ],
+        ];
+
+        $featured = $dominopost;
+
+        if (class_exists('WooCommerce')) {
+            $candidates = array_values(array_filter($woo_plugins, function ($plugin) {
+                return !is_plugin_active($plugin['plugin_file']);
+            }));
+
+            if (!empty($candidates)) {
+                $featured = $candidates[wp_rand(0, count($candidates) - 1)];
+            }
+        }
+
+        $install_url = admin_url('plugin-install.php?s=' . rawurlencode($featured['search_term']) . '&tab=search&type=term');
+        $is_year_end_sale = (current_time('Y-m-d') <= '2026-12-31');
+
+        if ($is_year_end_sale) : ?>
+            <div class="maxlimits-card" style="border: 1px solid #e9d5ff; box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.12); overflow: hidden; padding: 0;">
+                <div style="background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 60%, #d97706 100%); color: #fff; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
+                    <span><?php _e('Year-End Sale Live', 'maxlimits-increase-maximum-limits'); ?></span>
+                    <span style="background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 999px; font-size: 10px;"><?php _e('Ends Dec 31', 'maxlimits-increase-maximum-limits'); ?></span>
+                </div>
+                <div class="maxlimits-card-header" style="border-bottom: 1px solid #f1f5f9; padding-top: 16px; padding-bottom: 14px;">
+                    <h2 style="display:flex; align-items:center; gap: 8px; margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; white-space: nowrap;">
+                        <span class="dashicons <?php echo esc_attr($featured['icon']); ?>" style="color:#7c3aed;"></span>
+                        <?php echo esc_html($featured['pro_title']); ?>
+                    </h2>
+                </div>
+                <div class="maxlimits-card-body" style="padding-top: 16px;">
+                    <p style="margin-top:0; margin-bottom: 14px; color: #475569; font-size: 13px; line-height: 1.5;">
+                        <?php echo esc_html($featured['pro_desc']); ?>
+                    </p>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;">
+                        <div style="background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%); border: 1px solid #ddd6fe; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                            <div style="font-size: 20px; font-weight: 900; color: #6d28d9; line-height: 1.1;">50% OFF</div>
+                            <div style="font-size: 10.5px; font-weight: 700; color: #5b21b6; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.04em;">
+                                <?php _e('Yearly Plans', 'maxlimits-increase-maximum-limits'); ?>
+                            </div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fde68a; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                            <div style="font-size: 20px; font-weight: 900; color: #b45309; line-height: 1.1;">40% OFF</div>
+                            <div style="font-size: 10.5px; font-weight: 700; color: #92400e; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.04em;">
+                                <?php _e('Lifetime Deal', 'maxlimits-increase-maximum-limits'); ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul style="margin: 0 0 18px; list-style: none; padding: 0;">
+                        <?php foreach ($featured['features'] as $feature) : ?>
+                            <li style="margin-bottom: 7px; display: flex; align-items: flex-start; font-size: 12.5px; line-height: 1.4; color: #334155;">
+                                <span class="dashicons dashicons-yes" style="color: #10b981; margin-right: 6px; font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;"></span>
+                                <span><?php echo esc_html($feature); ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+
+                    <a href="<?php echo esc_url($featured['pro_url']); ?>"
+                        target="_blank" rel="noopener noreferrer" class="btn-primary"
+                        style="width:100%; display:block; text-align:center; box-sizing: border-box; background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); border: none; font-weight: 700; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);">
+                        <?php _e('Claim Year-End Offer &rarr;', 'maxlimits-increase-maximum-limits'); ?>
+                    </a>
+                    <div style="text-align: center; margin-top: 10px;">
+                        <a href="<?php echo esc_url($install_url); ?>"
+                            target="_blank" style="font-size: 12px; color: #64748b; text-decoration: none; font-weight: 600;">
+                            <?php echo esc_html(sprintf(__('Or install %s Free', 'maxlimits-increase-maximum-limits'), $featured['name'])); ?>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        <?php else : ?>
+            <div class="maxlimits-card" style="border-top: 4px solid #7c3aed;">
+                <div class="maxlimits-card-header">
+                    <h2 style="display:flex; align-items:center;">
+                        <span class="dashicons <?php echo esc_attr($featured['icon']); ?>" style="margin-right:8px; color:#7c3aed;"></span>
+                        <?php echo esc_html($featured['free_title']); ?>
+                    </h2>
+                </div>
+                <div class="maxlimits-card-body">
+                    <p style="margin-top:0; color: #50575e; font-size: 13px;">
+                        <?php echo esc_html($featured['free_desc']); ?>
+                    </p>
+                    <ul style="margin: 12px 0; list-style: none; padding: 0;">
+                        <?php foreach ($featured['features'] as $feature) : ?>
+                            <li style="margin-bottom: 6px; display: flex; align-items: flex-start; font-size: 13px; line-height: 1.4;">
+                                <span class="dashicons dashicons-yes" style="color: #10b981; margin-right: 6px; font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;"></span>
+                                <span><?php echo esc_html($feature); ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                        <li style="margin-bottom: 6px; display: flex; align-items: center; font-size: 13px;">
+                            <span class="dashicons dashicons-plus" style="color: #7c3aed; margin-right: 6px; font-size: 16px; font-weight: bold;"></span>
+                            <strong><?php _e('Many More Premium Features for FREE', 'maxlimits-increase-maximum-limits'); ?></strong>
+                        </li>
+                    </ul>
+                    <a href="<?php echo esc_url($install_url); ?>"
+                        target="_blank" class="btn-primary"
+                        style="width:100%; display:block; text-align:center; box-sizing: border-box; background: #7c3aed; border-color: #7c3aed;">
+                        <?php echo esc_html(sprintf(__('Get %s Free', 'maxlimits-increase-maximum-limits'), $featured['name'])); ?>
+                    </a>
+                </div>
+            </div>
+        <?php endif;
     }
 
     private function render_field($key, $meta, $current_limits, $options)
@@ -583,6 +727,8 @@ class MaxLimits_Admin
         </div>
         <?php
     }
+
+
 
     /**
      * AJAX Handler: Save Settings
@@ -770,7 +916,7 @@ class MaxLimits_Admin
         if ($show_footer) {
             $html .= sprintf(
                 '<div class="maxlimits-dashboard-footer" style="padding: 12px; border-top: 1px solid #f0f0f1; text-align: center;">
-                    <a href="%s" class="button button-link" style="font-size: 13px; font-weight: 500; text-decoration: none;">%s →</a>
+                    <a href="%s" class="button button-link" style="font-size: 13px; font-weight: 500; text-decoration: none;">%s &rarr;</a>
                 </div>',
                 esc_url(admin_url('admin.php?page=' . $this->menu_slug)),
                 __('Increase Limits', 'maxlimits-increase-maximum-limits')
@@ -1029,6 +1175,8 @@ class MaxLimits_Admin
         <?php
     }
 
+
+
     /**
      * AJAX Handler: Tracking Consent
      */
@@ -1164,7 +1312,7 @@ class MaxLimits_Admin
                                     <div>
                                         <h3 style="margin: 0 0 6px; font-size: 19px; color: #064e3b; font-weight: 800;"><?php _e('Your Link is Ready & Active', 'maxlimits-increase-maximum-limits'); ?></h3>
                                         <p style="margin: 0; color: #854d0e; font-size: 14px; font-weight: 600; background: #fef3c7; padding: 4px 12px; border-radius: 6px; display: inline-block;">
-                                            <?php _e('⚠️ Bookmark this link now. It works even if your site is dead.', 'maxlimits-increase-maximum-limits'); ?>
+                                            <?php _e('âš ï¸ Bookmark this link now. It works even if your site is dead.', 'maxlimits-increase-maximum-limits'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1338,6 +1486,7 @@ class MaxLimits_Admin
     }
 
 
+
     /**
      * Render the Other Plugins page.
      */
@@ -1433,6 +1582,8 @@ class MaxLimits_Admin
         <?php
     }
 
+
+
     public function render_crash_analytics_page()
     {
         ?>
@@ -1489,4 +1640,6 @@ class MaxLimits_Admin
         </div>
         <?php
     }
+
+
 }

@@ -2,9 +2,9 @@
 Contributors: dominopress
 Tags: max upload size, php limits, memory limit, execution time, max_input_vars
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: maxlimits-increase-maximum-limits
@@ -149,6 +149,10 @@ The default method only *attempts* to modify PHP settings temporarily at runtime
 The optional "Direct .htaccess Writing" feature is **off by default** and only uses the official `insert_with_markers()` WordPress function, which is the safest way to modify the file.
 
 == Changelog ==
+
+= 1.8.1 =
+* **Feature:** Made custom limits feature completely free.
+* **Compatibility:** Tested and confirmed compatible with WordPress latest version.
 
 = 1.8.0 =
 * **Feature:** Made "Custom" resource limits completely FREE for all users.
